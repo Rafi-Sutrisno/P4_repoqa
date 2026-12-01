@@ -87,9 +87,14 @@ def check_model(url, model, num_ctx, long_prompt, max_new_tokens):
         small is not None and big is not None and small <= SMALL_CTX < big
     )
     result["tokens_ratio_ollama_vs_ours"] = round(big / by["long"]["our_tokens"], 3) if big else None
+    # A model tokenizer gives roughly 0.7-1.0x our CodeLlama count; far less means Ollama cut
+    # the prompt (e.g. it caps num_ctx at the trained context and keeps about half of it).
+    result["long_prompt_truncated"] = big is not None and big < 0.6 * by["long"]["our_tokens"]
     trained = result["trained_context"]
     result["fits_trained_context"] = (
-        None if not (trained and big) else big + max_new_tokens <= trained
+        None
+        if not (trained and big)
+        else (not result["long_prompt_truncated"]) and big + max_new_tokens <= trained
     )
     return result
 
@@ -134,6 +139,11 @@ def main():
             )
         print(f"  num_ctx takes effect: {res['num_ctx_effective']}")
         print(f"  prompt_eval_count / our count (long prompt): {res['tokens_ratio_ollama_vs_ours']}")
+        if res["long_prompt_truncated"]:
+            print(
+                "  STOP: the long (full-context) prompt was TRUNCATED by Ollama; full-context runs"
+                " with this model are not valid (budgeted strategies are unaffected)"
+            )
         print(
             f"  repeat of same prompt: prompt_eval_count {by['long']['prompt_eval_count']} -> "
             f"{by['long_repeat']['prompt_eval_count']} (lower means prompt caching)"
