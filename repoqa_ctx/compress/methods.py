@@ -138,7 +138,7 @@ def _load_official_code_compressor():
     path = os.path.join(OFFICIAL_DIR, "code_compressor.py")
     if not os.path.exists(path):
         raise FileNotFoundError(
-            f"{path} missing; run scripts/setup_compress.sh (clones LongCodeZip @ {OFFICIAL_COMMIT})"
+            f"{path} missing; run `python lab.py setup` (clones LongCodeZip @ {OFFICIAL_COMMIT})"
         )
     spec = importlib.util.spec_from_file_location("lcz_code_compressor", path)
     module = importlib.util.module_from_spec(spec)

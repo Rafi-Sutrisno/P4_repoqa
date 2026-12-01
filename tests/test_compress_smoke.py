@@ -35,7 +35,7 @@ def test_compress_smoke(strategy, tmp_path, monkeypatch):
         from repoqa_ctx.compress.methods import OFFICIAL_DIR
 
         if not os.path.isdir(OFFICIAL_DIR):
-            pytest.skip("third_party/LongCodeZip missing (scripts/setup_compress.sh)")
+            pytest.skip("third_party/LongCodeZip missing (python lab.py setup)")
     from repoqa_ctx.compress.__main__ import parse_args, run_compress
 
     monkeypatch.setattr(compress_cache, "COMPRESS_DIR", str(tmp_path / "cache"))

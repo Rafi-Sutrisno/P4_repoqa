@@ -103,6 +103,14 @@ TODO berisi parameter yang tidak disebut oleh sumbernya. Nilainya tidak boleh di
 | R9 | S4–S8 memakai bobot S1 terpilih [3,1,1,3] lewat `--strategy-args` di `run_all.sh`. **Inkonsistensi yang diketahui**: `index_select` dan `cascade` (Fase 3) masih memakai bobot S1 setara untuk penyaringan/fallback (parameter bobot belum ada di sana). | Tidak mengubah strategi yang sudah ada tanpa izinmu. | dipakai |
 | R10 | Cek di laptop hanya ringan, sesuai permintaanmu: tes unit parser dan fake pipeline pada 12 tugas (2 per bahasa) per strategi baru; `rag_paper_unixcoder` pada 3 tugas di CPU (UniXcoder sudah ter-cache, tanpa unduhan baru). Tidak ada dry-run 600 tugas di fase ini. | Laptop lemah. | dipakai |
 
+## Keputusan lab (2026-12-01)
+
+| ID | Keputusan | Alasan | Status |
+|---|---|---|---|
+| V1 | Run di lab dikendalikan dari **satu file `lab.toml`** (model, preliminary atau run utama, kelompok on/off, tugas, anggaran, strategi) dan **satu perintah `python lab.py setup/check/plan/run/report`**. Logikanya ada di `repoqa_ctx/lab.py` (hanya pustaka standar, sehingga bisa dijalankan dengan Python sistem); `lab.py` di root hanya pintu masuk 3 baris. `run_all.sh/.ps1`, `make_report.sh/.ps1`, `setup_compress.sh`, dan `run_baselines.sh` dihapus. Nama varian (misalnya `S1`, `longcodezip_1.5b`, `llmlingua2_no_newline`) dipetakan ke strategi dan argumen di `CATALOG`. Isi run tidak berubah: rencana `lab.toml` (46 run Qwen, preliminary maupun utama) dicek sama dengan `run_all.sh` lama. Kegagalan tetap dicatat (`lab_failures.log`) tanpa menghentikan run lain. | Permintaanmu: cukup satu config, tanpa bash/PowerShell/variabel lingkungan. Lab ternyata Windows tanpa bash. | disetujui |
+| V2 | **DeepSeek ditahan.** Di lab (Ollama 0.40.16), `lab_check` menunjukkan prompt `full` DeepSeek hanya dievaluasi 8.195 dari 16.402 token: Ollama membatasi `num_ctx` ke konteks latih 16K dan memotong prompt. Hasil `full` DeepSeek tidak sah; strategi beranggaran ≤ 4K tidak terpengaruh. `lab_check.py` kini menandai kasus ini sebagai STOP. Opsinya: (a) DeepSeek tanpa `full`, (b) ganti model ≥ 32K, (c) paksa konteks (tidak disarankan). | Data dari lab. | diusulkan |
+| V3 | Preliminary (`preliminary = true`): 30 tugas per konfigurasi ke `results/preliminary`, tidak masuk laporan. Waktu dari uji 5 tugas di lab: `full` 13,3 detik/tugas dan B = 2K 8,3 detik/tugas (Qwen). | Pemisahan hasil uji coba dan hasil tesis. | dipakai |
+
 ## TODO paper LongCodeZip, dijawab dari kode resmi (Fase 4)
 
 Sumber: `github.com/YerbaPage/LongCodeZip` @ `617a30b`, di-clone ke `third_party/LongCodeZip`. Path di bawah relatif terhadap `third_party/LongCodeZip/experiments/repo-qa/`. README `experiments/` menyebut kodenya "old experiments ... may be outdated after refactoring".

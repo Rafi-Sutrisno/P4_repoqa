@@ -1,0 +1,62 @@
+# ==========================================================================================
+#  Pengaturan run di lab. Ubah file ini saja, lalu jalankan:  python lab.py run
+#  Cek dulu apa yang akan dijalankan dengan:                  python lab.py plan
+# ==========================================================================================
+
+# true  = PRELIMINARY: uji coba 30 tugas per konfigurasi, hasil ke results/preliminary.
+#         Hanya untuk mengecek semuanya jalan. BUKAN hasil tesis.
+# false = RUN UTAMA: hasil tesis, ke results/ctx.
+preliminary = true
+
+# Model penjawab (nama di Ollama). DeepSeek ditahan dulu: prompt penuhnya terpotong di Ollama.
+models = [
+  "qwen2.5-coder:7b-instruct",
+  # "deepseek-coder:6.7b-instruct",
+]
+
+# Biasanya tidak perlu diubah.
+ollama_url = "http://localhost:11434"
+compress_device = "auto"   # GPU jika ada
+torch_cuda = "cu124"       # dipakai `python lab.py setup`; cu121 untuk CUDA 12.1-12.3
+
+# ------------------------------------------------------------------------------------------
+# Kelompok run. Nyalakan atau matikan dengan on = true / false.
+# Dijalankan berurutan dari atas. tasks = "all" (600) atau angka (dibagi rata ke 6 bahasa).
+# budgets = anggaran token konteks; strategi tanpa anggaran (full, no_context,
+# rag_paper_unixcoder, S8_pointer) dijalankan sekali saja.
+# ------------------------------------------------------------------------------------------
+
+[groups.inti]                  # WAJIB: menjawab pertanyaan inti tesis
+on = true
+tasks = "all"
+budgets = [2048]
+strategies = [
+  # baseline
+  "full", "no_context", "rag_fn_bm25", "rag_fn_bm25_plus", "rag_fn_unixcoder", "longcodezip_1.5b",
+  # usulan
+  "S1", "S2", "S3",
+]
+
+[groups.tambahan]              # indikasi awal untuk strategi lain
+on = true
+tasks = 120
+budgets = [2048]
+strategies = [
+  # baseline
+  "rag_sw_bm25_256", "rag_sw_bm25_512", "rag_sw_unixcoder", "rag_paper_unixcoder",
+  "llmlingua", "llmlingua2", "llmlingua2_no_newline", "longllmlingua", "longcodezip_0.5b",
+  "random_line", "random_token",
+  # usulan
+  "S1_equal_weights", "S1_skeleton", "S2_doc", "X1_sum",
+  "S4_margin", "S4_units", "S4_llm", "S5_s1", "S5_s3", "S6", "S7",
+  "S8_pointer",                # jalur terpisah "dibantu alat"
+]
+
+[groups.anggaran_lain]         # tren skor terhadap jumlah token
+on = true
+tasks = 120
+budgets = [1024, 4096]
+strategies = [
+  "rag_fn_bm25", "rag_fn_bm25_plus", "rag_fn_unixcoder", "longcodezip_1.5b",
+  "S1", "S2", "S3",
+]

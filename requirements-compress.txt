@@ -1,5 +1,5 @@
 # .venv-compress: the compress stage (python -m repoqa_ctx.compress). Separate from .venv.
-# torch is installed separately (CPU or CUDA build), see scripts/setup_compress.sh.
+# torch is installed separately (CPU or CUDA build) by `python lab.py setup` (lab.toml: torch_cuda).
 # transformers 4.44.2: llmlingua 0.2.2 and the official LongCodeZip code pass KV caches as
 # tuples, which transformers >= 4.47 no longer accepts. CodeLlama token counts were checked to
 # be identical to .venv (transformers 4.57.6).
