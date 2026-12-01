@@ -13,6 +13,11 @@
 #   bash scripts/run_all.sh        # round 1, then round 2
 #   bash scripts/run_all.sh 1      # round 1 only
 #   bash scripts/run_all.sh 2      # round 2 only
+#   TIERS="A" bash scripts/run_all.sh 2   # only some tiers: A, B (incl. S8 track), C, D
+#
+# A failing run does not stop the script: the failure is printed, appended to
+# $RESULT_DIR/run_all_failures.log, and the next run starts. If a compress stage fails, its
+# run is skipped. At the end all failed runs are listed and the exit code is 1.
 #
 # Compressed strategies first run the compress stage in .venv-compress (cached per task, so
 # 30 -> 120 -> 600 reuses work). Safe to re-run: --resume auto skips finished runs and
@@ -38,6 +43,10 @@ ROUNDS="${1:-1 2}"
 RESULT_DIR="${RESULT_DIR:-results/ctx}"
 OLLAMA_URL="${OLLAMA_URL:-http://localhost:11434}"
 COMPRESS_DEVICE="${COMPRESS_DEVICE:-auto}"
+TIERS=" ${TIERS:-A B C D} "
+FAIL_LOG="$RESULT_DIR/run_all_failures.log"
+FAILED=()
+mkdir -p "$RESULT_DIR"
 STRUCT_W='{"weights": [3, 1, 1, 3]}'  # reports/struct_weights_dev.md
 W='"weights": [3, 1, 1, 3]'           # the same S1 weights inside S4-S8
 LCZ_A='{"compressor_model": "Qwen/Qwen2.5-Coder-1.5B-Instruct"}'  # longcodezip, tiers A/C
@@ -49,12 +58,28 @@ cfg() {  # cfg <model> <strategy> <strategy args JSON> <budget or -> <limit or -
   local extra=()
   [ "$budget" != "-" ] && extra+=(--budget "$budget")
   [ "$limit" != "-" ] && extra+=(--limit "$limit")
+  local label="$model $strategy $sargs budget=$budget limit=$limit"
   if [[ "$COMPRESSED" == *" $strategy "* ]]; then
-    "$CPY" -m repoqa_ctx.compress --strategy "$strategy" --strategy-args "$sargs" \
-      --device "$COMPRESS_DEVICE" ${extra[@]+"${extra[@]}"}
+    if ! "$CPY" -m repoqa_ctx.compress --strategy "$strategy" --strategy-args "$sargs" \
+      --device "$COMPRESS_DEVICE" ${extra[@]+"${extra[@]}"}; then
+      fail "compress: $label (run skipped)"
+      return 0
+    fi
   fi
-  "$PY" -m repoqa_ctx.run --resume auto --result-dir "$RESULT_DIR" --ollama-url "$OLLAMA_URL" \
-    --model "$model" --strategy "$strategy" --strategy-args "$sargs" ${extra[@]+"${extra[@]}"}
+  if ! "$PY" -m repoqa_ctx.run --resume auto --result-dir "$RESULT_DIR" --ollama-url "$OLLAMA_URL" \
+    --model "$model" --strategy "$strategy" --strategy-args "$sargs" ${extra[@]+"${extra[@]}"}; then
+    fail "run: $label"
+  fi
+}
+
+fail() {  # fail <message>: remember a failure, log it, keep going
+  FAILED+=("$1")
+  echo "!!! FAILED $1" >&2
+  echo "$(date '+%Y-%m-%d %H:%M:%S') round=$round $1" >> "$FAIL_LOG"
+}
+
+tier() {  # tier <name>: is this tier selected?
+  [[ "$TIERS" == *" $1 "* ]]
 }
 
 tier_a_budgeted() {  # tier_a_budgeted <model> <budget> <limit>
@@ -112,18 +137,24 @@ tier_c() {  # tier_c <model> <limit>
 
 for round in $ROUNDS; do
   if [ "$round" = "1" ]; then
-    echo "=== round 1 (--limit 30): Qwen A, B, C; DeepSeek A"
-    tier_a "$QWEN" 30
-    tier_b "$QWEN" 30
-    tier_b_tool "$QWEN" 30
-    tier_c "$QWEN" 30
-    tier_a "$DEEPSEEK" 30
+    echo "=== round 1 (--limit 30), tiers:$TIERS"
+    if tier A; then tier_a "$QWEN" 30; fi
+    if tier B; then tier_b "$QWEN" 30; tier_b_tool "$QWEN" 30; fi
+    if tier C; then tier_c "$QWEN" 30; fi
+    if tier D; then tier_a "$DEEPSEEK" 30; fi
   else
-    echo "=== round 2: Qwen A (600), B (120), C (120); DeepSeek A (600)"
-    tier_a "$QWEN" -
-    tier_b "$QWEN" 120
-    tier_b_tool "$QWEN" 120
-    tier_c "$QWEN" 120
-    tier_a "$DEEPSEEK" -
+    echo "=== round 2: Qwen A (600), B (120), C (120); DeepSeek A (600), tiers:$TIERS"
+    if tier A; then tier_a "$QWEN" -; fi
+    if tier B; then tier_b "$QWEN" 120; tier_b_tool "$QWEN" 120; fi
+    if tier C; then tier_c "$QWEN" 120; fi
+    if tier D; then tier_a "$DEEPSEEK" -; fi
   fi
 done
+
+if [ ${#FAILED[@]} -gt 0 ]; then
+  echo "=== ${#FAILED[@]} failed run(s) (also in $FAIL_LOG):"
+  printf '  %s
+' "${FAILED[@]}"
+  exit 1
+fi
+echo "=== all runs finished without errors"
