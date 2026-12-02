@@ -76,6 +76,8 @@ Tujuannya bukan memakai benchmark yang sama dengan LongCodeZip, tetapi menutup a
    LongCodeU paling sulit bagi model.
 2. **Long Code Completion (LCC).** Kuerinya kode, bukan deskripsi, jadi langsung menguji kritik
    tumpang-tindih kata. Bisa dibandingkan dengan LongCodeZip.
+   *Pembaruan:* LCC versi LongBench rata-rata hanya ±1,2K kata, terlalu pendek untuk anggaran 2K;
+   [EKSPLORASI_IDE.md](EKSPLORASI_IDE.md) bagian 4 menyarankan RepoBench-P sebagai gantinya.
 3. **Opsional, paling murah: bug localization (Long Code Arena).** Kuerinya teks issue
    buatan manusia. Kualitas seleksi bisa dinilai langsung (apakah file yang benar ikut terpilih
    dalam anggaran), jadi strategi tanpa LLM bisa dinilai **tanpa** GPU.
