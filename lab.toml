@@ -45,8 +45,9 @@ budgets = [2048]
 strategies = [
   # baseline
   "rag_sw_bm25_256", "rag_sw_bm25_512", "rag_sw_unixcoder", "rag_paper_unixcoder",
-  "llmlingua", "llmlingua2", "llmlingua2_no_newline", "longllmlingua", "longcodezip_0.5b",
+  "llmlingua2", "llmlingua2_no_newline", "longllmlingua", "longcodezip_0.5b",
   "random_line", "random_token",
+  # "llmlingua",                # dilewati: tidak muat di GPU, di CPU lambat (DECISIONS V5)
   # usulan
   "S1_equal_weights", "S1_skeleton", "S2_doc", "X1_sum",
   "S4_margin", "S4_units", "S4_llm", "S5_s1", "S5_s3", "S6", "S7",
