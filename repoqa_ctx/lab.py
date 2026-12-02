@@ -135,6 +135,13 @@ def describe(run: dict) -> str:
     return f"{run['model']} | {run['group']} | {run['name']} | {budget} | {tasks}"
 
 
+def compress_device(cfg: dict, strategy: str) -> str:
+    """CPU for compressors listed in compress_on_cpu (too big for the GPU), else compress_device."""
+    if strategy in cfg.get("compress_on_cpu", []):
+        return "cpu"
+    return cfg.get("compress_device", "auto")
+
+
 def run_commands(cfg: dict, run: dict) -> list:
     extra = []
     if run["budget"]:
@@ -146,7 +153,7 @@ def run_commands(cfg: dict, run: dict) -> list:
     if run["strategy"] in COMPRESSED:
         commands.append(
             [venv_python(".venv-compress"), "-m", "repoqa_ctx.compress", "--strategy", run["strategy"],
-             "--strategy-args", sargs, "--device", cfg.get("compress_device", "auto")] + extra
+             "--strategy-args", sargs, "--device", compress_device(cfg, run["strategy"])] + extra
         )  # fmt: skip
     commands.append(
         [venv_python(".venv"), "-m", "repoqa_ctx.run", "--resume", "auto",

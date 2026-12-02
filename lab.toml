@@ -17,6 +17,7 @@ models = [
 # Biasanya tidak perlu diubah.
 ollama_url = "http://localhost:11434"
 compress_device = "auto"   # GPU jika ada
+compress_on_cpu = ["llmlingua"]   # tidak muat di GPU 12 GB (CUDA out of memory), jadi pakai CPU
 torch_cuda = "cu124"       # dipakai `python lab.py setup`; cu121 untuk CUDA 12.1-12.3
 
 # ------------------------------------------------------------------------------------------
