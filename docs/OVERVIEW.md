@@ -168,5 +168,6 @@ Sebagai gambaran dari paper LongCodeZip (Qwen2.5-Coder-7B): `full` 86,0% dan Lon
 | [LAB_RUNBOOK.md](LAB_RUNBOOK.md) | Langkah menjalankan di lab |
 | [PLAN.md](PLAN.md) | Rencana awal dan alasan tiap metode |
 | [DECISIONS.md](DECISIONS.md) | Setiap keputusan teknis, parameter, dan TODO |
+| [GENERALISASI.md](GENERALISASI.md) | Rencana lanjutan: benchmark lain, metode yang bisa dibawa, metode akhir SKB |
 | `reports/` | Ringkasan hasil (dry-run dan nanti hasil lab) |
 | `CLAUDE.md` | Aturan kerja proyek |
