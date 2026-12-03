@@ -170,5 +170,7 @@ Sebagai gambaran dari paper LongCodeZip (Qwen2.5-Coder-7B): `full` 86,0% dan Lon
 | [DECISIONS.md](DECISIONS.md) | Setiap keputusan teknis, parameter, dan TODO |
 | [GENERALISASI.md](GENERALISASI.md) | Rencana lanjutan: benchmark lain, metode yang bisa dibawa, metode akhir SKB |
 | [EKSPLORASI_IDE.md](EKSPLORASI_IDE.md) | Ide baru (vektor/embedding untuk kode, graf, eskalasi bertahap) dan dataset yang disarankan |
+| [migrasi/PANDUAN.md](migrasi/PANDUAN.md) | Langkah pindah ke repo baru multi-dataset (untuk pengguna) |
+| [migrasi/KONTEKS.md](migrasi/KONTEKS.md) | Konteks lengkap dan rencana migrasi (untuk sesi Claude baru) |
 | `reports/` | Ringkasan hasil (dry-run dan nanti hasil lab) |
 | `CLAUDE.md` | Aturan kerja proyek |
