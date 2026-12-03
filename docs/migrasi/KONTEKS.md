@@ -65,7 +65,8 @@ Ditulis 2026-12-03 di repo `P4/repoqa` (fork RepoQA). Setelah migrasi, salinanny
    di-commit.
 6. Jangan mengarang parameter paper. Kalau tidak yakin, tulis TODO di `docs/DECISIONS.md`.
 7. Commit kecil dan sering. **Jangan push**; pengguna yang push. Jangan commit `results/`, cache
-   dataset, atau PDF.
+   dataset, atau PDF. Pesan commit **tanpa** baris `Co-Authored-By: Claude` atau atribusi Claude
+   lain; commit harus tampil sebagai milik pengguna.
 8. Laptop: tanpa run penuh, tanpa unduhan model atau data besar, tes ringan saja (≤ 12 tugas).
 9. Komentar dan nama kode dalam bahasa Inggris; dokumen dalam bahasa Indonesia.
 10. Kalau ragu, pilih opsi paling sederhana dan catat di DECISIONS.
@@ -245,6 +246,7 @@ Konteks lengkap dan riwayat: docs/migrasi/KONTEKS.md.
 - Penyetelan hanya di dev; laporan di test. Split dengan seed tetap, di-commit.
 - Jangan mengarang parameter paper. Tidak yakin -> TODO di docs/DECISIONS.md.
 - Commit kecil dan sering. Jangan push. Jangan commit results/, cache dataset, atau PDF.
+- Pesan commit tanpa baris Co-Authored-By Claude atau atribusi Claude lain.
 - Ringkasan hasil di reports/<dataset>/ (di-commit). Raw di results/ (diabaikan).
 - Kalau ragu, pilih yang paling sederhana dan catat di DECISIONS.
 
