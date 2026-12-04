@@ -169,11 +169,20 @@ class LongCodeZipRankOnly:
         # target_token=B in the compressor's tokens; context_budget "+100", condition
         # "prefix", original order: official defaults (code_compressor.py:1242-1250).
         # DEVIATION: the official run.sh uses --compression-ratio 0.1-0.4, not a token budget.
+        chunks = self.cc.split_code_by_functions(code, language=lang)
+        # Official bug: when all chunks already fit target_token (compressor tokens),
+        # control_context_budget returns 3 values instead of 4 and compress_code_file crashes
+        # (code_compressor.py:1105-1109 vs 1242). Its intent is "keep everything". We pass
+        # target_token = total - 1 so the official ranking still runs; with the "+100" slack
+        # every chunk is then selected, and the CodeLlama trimming below keeps the context
+        # within B using that official ranking. Only hit by very short windows.
+        total = sum(self.cc.get_token_length(c) for c in chunks)
+        all_fit = total <= budget
+        target = total - 1 if all_fit else budget
         result = self.cc.compress_code_file(
-            code=code, query=query, instruction=INSTRUCTION, target_token=budget,
+            code=code, query=query, instruction=INSTRUCTION, target_token=target,
             language=lang, rank_only=True,
         )  # fmt: skip
-        chunks = self.cc.split_code_by_functions(code, language=lang)
         selected = list(result["selected_functions"])
         order = [i for i, _ in result["demonstrations_sort"]]
         context = self._render(chunks, set(selected), lang)
@@ -194,6 +203,7 @@ class LongCodeZipRankOnly:
             "n_selected": len(selected),
             "dropped_for_budget": dropped,
             "matches_official_render": matches_official,
+            "all_fit_workaround": all_fit,
         }
         return context, meta, used
 
