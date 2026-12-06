@@ -10,13 +10,23 @@ disuruh membacanya.
 
 ---
 
-## Tahap 0. Sekarang: biarkan run RepoQA selesai (lab)
+## Tahap 0. Selesaikan run RepoQA (lab)
 
-- Kalau run sedang di-pause atau terhenti, lanjutkan dengan:
-  ```powershell
-  python lab.py run
-  ```
-- **Jangan** `git pull` dan **jangan** ubah `lab.toml` di lab sampai run selesai.
+Run utama sudah jalan: 41 dari 44 konfigurasi selesai. Tiga konfigurasi LongCodeZip gagal karena
+bug di kode resmi LongCodeZip (DECISIONS V6). Perbaikannya sudah ada di laptop.
+
+1. Di laptop, pastikan perbaikannya sudah di-push: `git push`.
+2. Di lab, ambil perbaikannya. `lab.toml` di lab sudah kamu ubah, jadi simpan dulu salinannya
+   supaya `git pull` tidak bentrok. Perintah ini jalan di UCRT64 maupun PowerShell:
+   ```bash
+   cp lab.toml lab.toml.bak
+   git checkout lab.toml
+   git pull
+   cp lab.toml.bak lab.toml
+   python lab.py run
+   ```
+   Hanya 3 konfigurasi LongCodeZip yang dikerjakan; yang lain dilewati.
+3. Tunggu sampai muncul `all 44 runs finished`. Kalau ada error lain, kirim pesannya ke Claude.
 - Jaga PC lab tetap menyala: sleep "Never", Windows Update di-pause.
 
 ## Tahap 1. Run selesai: buat laporan (lab, PowerShell, folder repo lama)
