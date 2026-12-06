@@ -6,6 +6,10 @@ Keputusan dasar (DECISIONS W1):
   dilaporkan (tabel eksplorasi atau lampiran), dan pemilihan pasca-hasil disebut terbuka.
 - **Hyperparameter tetap disetel di split dev**, sebisa mungkin dengan metrik murah tanpa LLM.
   Angka utama dilaporkan di split test (bagian 5).
+- **Novelty = satu usulan saja (DECISIONS W2).** Dataset di paper = dataset tempat usulan itu
+  **berlaku** (kolom bukan "–" di tabel 2). Kalau usulan terbaik hanya berlaku di 3 dataset, paper
+  ditulis dengan 3 dataset itu sejak awal. Ini pembatasan karena *tidak berlaku*, bukan karena
+  hasilnya jelek; dataset tempat usulan berlaku tapi kalah tetap dilaporkan.
 
 Anggaran utama 2K token (tokenizer CodeLlama). Model penjawab `qwen2.5-coder:7b-instruct`.
 
@@ -33,12 +37,16 @@ bagian 7).
 |---|---|---|---|---|---|---|
 | **Baseline** | full | ✔ | ✓ | ✓ | – | BugLoc menilai pemilihan file |
 | | no_context | ✔ | ✓ | ✓ | – | |
+| | pemotongan (simpan B token terdekat ke kursor / awal konteks) | ✓ | ✓ | ✓ | – | baseline murah yang wajib ada, terutama untuk completion |
+| | random (`random_line`, `random_token`) | ✔ | – | – | – | pembanding kewajaran, cukup di RepoQA |
 | | BM25 fungsi (`rag_fn_bm25_plus`) | ✔ | ✓ | ✓ | ✓ | |
 | | RAG UniXcoder | ✔ | ✓ | ✓ | ✓ | |
 | | RAG embedding modern (CodeRankEmbed) | ✓ | ✓ | ✓ | ✓ | pembanding adil untuk S9/S10 (model sama) |
-| | LongCodeZip 1.5B | ✔ | ✓ | ✓ | ✓ | |
+| | BM25 + reranker siap pakai (tanpa gerbang) | ✓ | ✓ | ✓ | ✓ | bentuk asli S17, pembanding wajibnya |
+| | LongCodeZip 1.5B | ✔ | ✓ | ✓ | ✓ | RepoBench-P: pengaturan completion dari paper (R_fine 0,8) atau rank-only, diputuskan saat D1 |
 | | LongLLMLingua | ✔ | ✓ | ✓ | – | |
 | | LLMLingua-2 | ✔ | ✓ | ✓ | – | |
+| | RepoCoder (asli) | – | ✓ | – | – | bentuk asli S18, pembanding wajibnya |
 | **Usulan fase 1** | S1 BM25 terstruktur | ✔ | ✓ | ✓ | ✓ | bobot [3,1,1,3] tetap, tidak disetel ulang |
 | | S2 LLM memilih dari indeks | ✔ | ✓ | ✓ | ✓ | |
 | | S3 S1 → LLM memilih | ✔ | ✓ | ✓ | ✓ | |
@@ -55,8 +63,8 @@ bagian 7).
 | | S14 resolusi definisi | – | ✓ | ✓ | – | butuh kueri berupa kode atau relasi |
 | | S15 graf + PageRank terpersonalisasi | ✓ | ✓ | ✓ | ✓ | |
 | | S16 fokus + peta tanda tangan + knapsack | ✓ | ✓ | ✓ | ✓ | |
-| | S17 reranker kecil (0,6B) | ✓ | ✓ | ✓ | ✓ | |
-| | S18 ambil berulang (gaya RepoCoder) | – | ✓ | – | – | khusus completion |
+| | S17 reranker kecil (0,6B), hanya saat ragu, biaya dihitung dalam anggaran | ✓ | ✓ | ✓ | ✓ | pembeda dari reranker biasa: gerbang + akuntansi anggaran |
+| | S18 RepoCoder + pengisian anggaran per unit fungsi (S16) | – | ✓ | – | – | pembeda dari RepoCoder asli: seleksi per unit di bawah anggaran |
 | | S19 eskalasi: LLM (S5/S17) hanya saat ragu | ✓ | ✓ | ✓ | ✓ | |
 | | **S20 gabungan** | ✓ | ✓ | ✓ | ✓ | lihat definisi di bawah |
 
@@ -66,6 +74,23 @@ dan S19 untuk LLM saat ragu.
 
 Penjelasan teknik S1–S19 ada di `docs/PLAN.md` (S1–S8) dan `docs/EKSPLORASI_IDE.md` (ide A1–C3,
 yang di sini diberi nomor S9–S19).
+
+---
+
+## Usulan yang berlaku di keempat dataset
+
+Kalau novelty harus berlaku di semua 4 dataset (W2), kandidatnya: **S1, S2, S3, S4, S7, S9, S10,
+S11, S13, S15, S16, S17, S19, S20**. S12 (butuh kueri bahasa alami) dan S5 tidak berlaku di
+RepoBench-P; S14 dan S18 tidak berlaku di RepoQA; S6 dan S8 hanya di sebagian dataset.
+
+**Pembeda usulan yang berasal dari metode yang sudah ada:**
+
+| Usulan | Asal | Pembeda (perumusan kita) | Pembanding wajib |
+|---|---|---|---|
+| S9 | hybrid retrieval (IR) | seleksi per unit fungsi di bawah anggaran token tetap, fusi per bidang kode | BM25 dan RAG embedding sendiri-sendiri |
+| S17 | reranker siap pakai | dipanggil hanya saat ragu; biayanya masuk anggaran token | BM25 + reranker tanpa gerbang |
+| S18 | RepoCoder (EMNLP 2023) | masalahnya sama, jadi pembedanya di cara: pengisian anggaran per unit (S16) | RepoCoder asli |
+| S5 | HyDE (ACL 2023) | tebakan berupa kode untuk mencari di konteks kode panjang | S1 tanpa HyDE |
 
 ---
 

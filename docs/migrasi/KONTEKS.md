@@ -19,6 +19,8 @@ Ditulis 2026-12-03 di repo `P4/repoqa` (fork RepoQA). Setelah migrasi, salinanny
   LLM (BM25 terstruktur, S1) pada anggaran token yang sama?
 - **Rencana lanjutan:** uji di dataset lain supaya klaim tidak terbatas pada pencarian dengan
   tumpang-tindih kata tinggi. Lihat `docs/GENERALISASI.md` dan `docs/EKSPLORASI_IDE.md`.
+  **Rencana pasti (dataset, semua run S1–S20, baseline, hyperparameter, aturan novelty W1/W2):
+  `docs/ROADMAP.md`.**
 - **Perangkat:** laptop (Windows) hanya untuk kode dan tes tanpa LLM/GPU. Lab (Windows,
   PowerShell, tanpa bash; RTX 3060 12 GB, i7-12700K, RAM 32 GB, Ollama) untuk semua run. Model
   penjawab: `qwen2.5-coder:7b-instruct` (kuantisasi Ollama). DeepSeek-Coder 6.7B ditahan karena
