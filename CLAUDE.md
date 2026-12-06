@@ -21,7 +21,7 @@ Pertanyaan inti: apakah seleksi fungsi yang melibatkan LLM mengalahkan seleksi m
   konfigurasi run (budget, params, seed). Dilarang memakai nama, path, posisi needle, atau
   pengetahuan konstruksi benchmark (FUNCTION_QUERY, kriteria needle).
 - Anggaran token = tokenizer CodeLlama RepoQA. Semua panggilan LLM tambahan dihitung sebagai token.
-- Tanpa split dev/test dan tanpa penyetelan: semua strategi dijalankan di seluruh tugas setiap dataset dengan parameter tetap yang ditentukan sebelum run. Semua usulan yang dijalankan dilaporkan; pemilihan usulan utama dilakukan setelah hasil keluar dan disebut terbuka di laporan (DECISIONS W1).
+- Hyperparameter disetel hanya di split dev (seed tetap, di-commit), sebisa mungkin dengan metrik murah tanpa LLM (retensi/recall); angka utama dilaporkan di split test. Semua usulan dijalankan di seluruh tugas dan semuanya dilaporkan; usulan utama (novelty) dipilih pengguna setelah hasil keluar, dan pemilihan itu disebut terbuka (DECISIONS W1).
 - Jangan mengarang parameter paper. Tidak yakin -> tulis TODO di docs/DECISIONS.md.
 - Commit kecil dan sering. Jangan push. Jangan commit results/ atau cache dataset.
 - Ringkasan hasil di reports/ (di-commit). Raw hasil di results/ (diabaikan).

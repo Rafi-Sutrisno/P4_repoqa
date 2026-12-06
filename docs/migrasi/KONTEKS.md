@@ -61,7 +61,7 @@ Ditulis 2026-12-03 di repo `P4/repoqa` (fork RepoQA). Setelah migrasi, salinanny
    pengetahuan cara benchmark dibuat. Info jawaban hanya boleh dipakai saat **evaluasi**.
 4. Anggaran token memakai tokenizer CodeLlama (seperti RepoQA) untuk semua dataset. Semua
    panggilan LLM tambahan dihitung sebagai token.
-5. Tanpa split dev/test dan tanpa penyetelan: semua strategi dijalankan di seluruh tugas setiap dataset dengan parameter tetap yang ditentukan sebelum run. Semua usulan yang dijalankan dilaporkan; pemilihan usulan utama dilakukan setelah hasil keluar dan disebut terbuka di laporan (DECISIONS W1).
+5. Hyperparameter disetel hanya di split dev (seed tetap, di-commit), sebisa mungkin dengan metrik murah tanpa LLM (retensi/recall); angka utama dilaporkan di split test. Semua usulan dijalankan di seluruh tugas dan semuanya dilaporkan; usulan utama (novelty) dipilih pengguna setelah hasil keluar, dan pemilihan itu disebut terbuka (DECISIONS W1).
 6. Jangan mengarang parameter paper. Kalau tidak yakin, tulis TODO di `docs/DECISIONS.md`.
 7. Commit kecil dan sering. **Jangan push**; pengguna yang push. Jangan commit `results/`, cache
    dataset, atau PDF. Pesan commit **tanpa** baris `Co-Authored-By: Claude` atau atribusi Claude
@@ -190,9 +190,9 @@ Daftar dataset dan semua run yang direncanakan: `docs/ROADMAP.md`.
 | Langkah | Isi | Di mana |
 |---|---|---|
 | D1 | Cek sumber resmi: format, lisensi, ukuran unduhan, distribusi panjang (token CodeLlama), metrik dan skrip penilai resmi. Catat di `docs/DECISIONS.md`. Data > ±200 MB tidak diunduh di laptop | laptop (baca) |
-| D2 | Tetapkan: definisi `query`, template prompt asli, penilai asli, dan subset yang muat di lab (≤ ±24K token supaya `full` tidak terpotong, atau dilaporkan per kelompok panjang) | laptop |
+| D2 | Tetapkan: definisi `query`, template prompt asli, penilai asli, split dev/test (seed tetap, di-commit), dan subset yang muat di lab (≤ ±24K token supaya `full` tidak terpotong, atau dilaporkan per kelompok panjang) | laptop |
 | D3 | Adaptor `benchmarks/<nama>/` + tes: `full` identik dengan evaluasi asli, plus pipeline FakeClient ≤ 12 tugas | laptop |
-| D4 | Preliminary 30 tugas di lab (hanya untuk menangkap error, bukan penyetelan) | lab |
+| D4 | Preliminary 30 tugas di lab (menangkap error); penyetelan hyperparameter hanya di dev | lab |
 | D5 | Run utama, laporan di `reports/<nama>/` | lab |
 
 Strategi yang dibawa ke dataset lain: S1, S1_skeleton, S2/S3, S5 (kueri bahasa alami), S7, dan
@@ -207,7 +207,7 @@ nanti SKB v2. Strategi khusus RepoQA (S6, S8, S4_llm) tidak dibawa. Lihat
 4. DeepSeek: tanpa `full`, ganti model ≥ 32K, atau tetap ditahan (**ditahan**).
 5. Analisis tumpang-tindih kata RepoQA (**dikerjakan** setelah run utama, di repo lama sebelum tag,
    atau di repo baru).
-6. Butir lama dari Fase 5 (tidak dikerjakan; tanpa penyetelan, lihat W1): ambang S4/S6, `drop_loser` S6, penyamaan bobot
+6. Butir lama dari Fase 5: ambang S4/S6 disetel di dev, `drop_loser` S6, penyamaan bobot
    S2/S3 (**ditunda**, hanya relevan untuk RepoQA).
 
 ## 9. Draf `P4/CLAUDE.md`
@@ -244,7 +244,7 @@ Konteks lengkap dan riwayat: docs/migrasi/KONTEKS.md.
   params, seed). Dilarang memakai info jawaban atau pengetahuan cara benchmark dibuat; info
   jawaban hanya untuk evaluasi.
 - Anggaran token = tokenizer CodeLlama. Semua panggilan LLM tambahan dihitung sebagai token.
-- Tanpa split dev/test dan tanpa penyetelan: semua strategi dijalankan di seluruh tugas setiap dataset dengan parameter tetap yang ditentukan sebelum run. Semua usulan yang dijalankan dilaporkan; pemilihan usulan utama dilakukan setelah hasil keluar dan disebut terbuka di laporan (DECISIONS W1).
+- Hyperparameter disetel hanya di split dev (seed tetap, di-commit), sebisa mungkin dengan metrik murah tanpa LLM (retensi/recall); angka utama dilaporkan di split test. Semua usulan dijalankan di seluruh tugas dan semuanya dilaporkan; usulan utama (novelty) dipilih pengguna setelah hasil keluar, dan pemilihan itu disebut terbuka (DECISIONS W1).
 - Jangan mengarang parameter paper. Tidak yakin -> TODO di docs/DECISIONS.md.
 - Commit kecil dan sering. Jangan push. Jangan commit results/, cache dataset, atau PDF.
 - Pesan commit tanpa baris Co-Authored-By Claude atau atribusi Claude lain.

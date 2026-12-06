@@ -1,9 +1,11 @@
 # Roadmap eksperimen: dataset dan semua yang dijalankan
 
-Keputusan dasar (DECISIONS W1): **tanpa split dev/test dan tanpa penyetelan**. Semua strategi
-dijalankan langsung di **seluruh tugas** setiap dataset dengan parameter tetap. Setelah hasil
-keluar, pengguna memilih satu usulan sebagai novelty. Semua usulan lain tetap dilaporkan (tabel
-eksplorasi atau lampiran), dan pemilihan pasca-hasil disebut terbuka.
+Keputusan dasar (DECISIONS W1):
+- **Pemilihan usulan tanpa split.** Semua strategi dijalankan di **seluruh tugas** setiap dataset.
+  Setelah hasil keluar, pengguna memilih satu usulan sebagai novelty. Semua usulan lain tetap
+  dilaporkan (tabel eksplorasi atau lampiran), dan pemilihan pasca-hasil disebut terbuka.
+- **Hyperparameter tetap disetel di split dev**, sebisa mungkin dengan metrik murah tanpa LLM.
+  Angka utama dilaporkan di split test (bagian 5).
 
 Anggaran utama 2K token (tokenizer CodeLlama). Model penjawab `qwen2.5-coder:7b-instruct`.
 
@@ -82,6 +84,52 @@ yang di sini diberi nomor S9–S19).
   S12/S14, tanpa S16, tanpa S19), di keempat dataset.
 - Kalau pilihannya **satu teknik tunggal**: bagian-bagian di dalam teknik itu.
 - Sebagian ablasi sudah terwakili oleh run komponen tunggal S9–S16 di tabel 2.
+
+---
+
+## 5. Teknik, sisi NLP, dan hyperparameter setiap usulan
+
+Cara setel:
+- **standar/paper:** nilai baku atau dari paper asli, tidak disetel.
+- **a priori:** ditetapkan sebelum run, tidak disetel.
+- **dev-murah:** beberapa kandidat ditetapkan dulu, lalu dipilih di split dev dengan metrik
+  retensi/recall tanpa model penjawab.
+
+Parameter yang menyangkut panggilan LLM tidak disetel (a priori), supaya waktu lab hemat.
+
+| No | Teknik | NLP? | Teknik NLP/IR yang dipakai | Hyperparameter | Cara setel |
+|---|---|---|---|---|---|
+| S1 | BM25 per bidang fungsi (nama, tanda tangan, komentar, isi), digabung RRF | ya | tokenisasi + pemecahan identifier, stopword, BM25 (model probabilistik IR), rank fusion | k1, b | standar (1,5 / 0,75) |
+| | | | | k RRF | paper RRF (60) |
+| | | | | bobot 4 bidang | dev-murah (sudah: [3,1,1,3]) |
+| S2 | LLM memilih fungsi dari indeks | ya | LLM sebagai pemilih/pemeringkat zero-shot (prompting) | k maks (10), panjang jawaban (128), jenis indeks | a priori; jenis indeks = varian |
+| X1 | S2 dengan ringkasan LLM per fungsi | ya | ringkasan kode → bahasa alami (summarization) | panjang ringkasan | a priori |
+| S3 | S1 menyaring, LLM memilih | ya | retrieve-then-rerank | m kandidat (20) | dev-murah (recall top-m) |
+| S4 | jumlah fungsi adaptif | sebagian | margin skor; varian llm: estimasi keyakinan LLM | ambang margin, tingkat k, unit per k | dev-murah (retensi vs token); varian llm a priori |
+| S5 | HyDE: LLM menebak kode, tebakan jadi kueri | ya | HyDE (Gao dkk., ACL 2023): ekspansi kueri dengan generasi | panjang tebakan (256), lanjutan s1/s3 | a priori; lanjutan = varian |
+| S6 | LLM membandingkan dua kandidat | ya | perbandingan berpasangan oleh LLM | ambang "berdekatan" (0,2), dua urutan, buang yang kalah | ambang dev-murah; sisanya varian |
+| S7 | tetangga graf panggilan | tidak | analisis program (graf panggil) | jumlah benih (3) | dev-murah |
+| S8 | LLM menjawab ID, sistem menyalin fungsi | tidak | trik sistem (LLM hanya memilih ID) | m kandidat (20) | sama dengan S3 |
+| S9 | BM25 + embedding kode, digabung RRF | ya | dense retrieval (encoder kontrastif), hybrid retrieval | model embedding | a priori (CodeRankEmbed) |
+| | | | | bobot kata vs makna | dev-murah |
+| S10 | embedding per bidang | ya | dense retrieval multi-bidang | bobot bidang | dev-murah |
+| S11 | pandangan bahasa alami dari kode | ya | normalisasi teks: pemecahan identifier, ekstraksi komentar dan nama parameter; pencarian teks | bagian yang dimasukkan | a priori |
+| | | | | model teks | a priori |
+| S12 | jembatan kosakata dari repo | ya | model terjemahan untuk IR (Berger & Lafferty 1999), ko-okurensi/PMI, ekspansi kueri | jumlah kata ekspansi, ambang PMI, bobot kata ekspansi | dev-murah |
+| S13 | umpan balik semu (PRF) | ya | relevance model / RM3 | jumlah dokumen umpan balik, jumlah kata, bobot kueri asli | nilai umum (TODO: cek sumber), atau dev-murah |
+| S14 | resolusi definisi dari kueri kode | tidak | analisis program (resolusi simbol) | kedalaman (1) | a priori |
+| S15 | graf + PageRank terpersonalisasi | tidak | algoritma graf (PageRank) | damping | standar (0,85) |
+| | | | | jumlah benih | dev-murah |
+| S16 | fokus utuh + peta tanda tangan + knapsack | tidak | optimasi anggaran | porsi anggaran fokus vs peta | dev-murah |
+| S17 | reranker kecil | ya | cross-encoder reranking | model (Qwen3-Reranker-0.6B), jumlah kandidat | a priori; kandidat dev-murah (recall top-n) |
+| S18 | ambil berulang dengan draf jawaban | ya | generation-augmented retrieval (RepoCoder) | jumlah iterasi | paper RepoCoder (TODO: cek nilainya) |
+| S19 | LLM (S5/S17) hanya saat ragu | ya | estimasi ketidakpastian, komputasi selektif | ambang ragu | dev-murah (kurva recall vs biaya) |
+| S20 | gabungan S9 + S11 + S12/S14 + S16 + S19 | ya | gabungan di atas | mewarisi komponennya | tidak ada parameter baru |
+
+**Ringkasan sisi NLP:**
+- **Kuat:** S9–S13, S17 (temu kembali dan pemrosesan bahasa).
+- **Berbasis LLM:** S2, S3, S5, S6, S18, S19.
+- **Bukan NLP** (analisis program atau optimasi, sebagai pendukung): S7, S8, S14, S15, S16.
 
 ---
 
