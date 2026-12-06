@@ -19,39 +19,19 @@ Ditulis 2026-12-03 di repo `P4/repoqa` (fork RepoQA). Setelah migrasi, salinanny
   LLM (BM25 terstruktur, S1) pada anggaran token yang sama?
 - **Rencana lanjutan:** uji di dataset lain supaya klaim tidak terbatas pada pencarian dengan
   tumpang-tindih kata tinggi. Lihat `docs/GENERALISASI.md` dan `docs/EKSPLORASI_IDE.md`.
-  **Rencana pasti (dataset, semua run S1–S20, baseline, hyperparameter, aturan novelty W1/W2):
-  `docs/ROADMAP.md`.**
+  **Rencana pasti (dataset, semua run S1–S20, baseline, hyperparameter): `docs/ROADMAP.md`.**
 - **Perangkat:** laptop (Windows) hanya untuk kode dan tes tanpa LLM/GPU. Lab (Windows,
   PowerShell, tanpa bash; RTX 3060 12 GB, i7-12700K, RAM 32 GB, Ollama) untuk semua run. Model
   penjawab: `qwen2.5-coder:7b-instruct` (kuantisasi Ollama). DeepSeek-Coder 6.7B ditahan karena
   prompt penuhnya terpotong (konteks 16K).
 
-## 2. Status per 2026-12-03
+## 2. Status (2026-12-06)
 
-- **Run utama RepoQA sedang berjalan di lab**: 44 konfigurasi, sedang di nomor 19.
-  - Grup `inti`: 600 tugas, anggaran 2K, berisi full, no_context, rag_fn_bm25, rag_fn_bm25_plus,
-    rag_fn_unixcoder, longcodezip_1.5b, S1, S2, S3.
-  - Grup `tambahan`: di lab diubah menjadi 600 tugas. `llmlingua` dilewati (DECISIONS V4/V5) dan
-    `X1_sum` sepertinya dihapus.
-  - Grup `anggaran_lain`: 120 tugas, anggaran 1K/4K.
-  - `lab.toml` di lab berbeda dari yang di-commit; salinannya akan ikut di folder laporan.
-- **Preliminary (30 tugas; bukan hasil tesis)**, pass@1 dengan `ignore_comments=True`:
-
-  | Strategi | 1K | 2K | 4K | Lainnya |
-  |---|---|---|---|---|
-  | full | | | | 73,3 |
-  | no_context | | | | 0 |
-  | rag_fn_bm25_plus | 73,3 | 70,0 | 80,0 | |
-  | S1 (bobot [3,1,1,3]) | 73,3 | 70,0 | 83,3 | |
-  | S2 | 70 | 70 | 70 | |
-  | S3 | 66,7–70 | | | |
-  | LongCodeZip 1.5B | 63,3 | 66,7 | 83,3 | 0.5B di 2K: 73,3 |
-  | rag_fn_unixcoder | 33–50 | | | |
-  | LLMLingua-2, random | 0–7 | | | |
-  | Lainnya (2K) | | | | S4_llm 70 (244 token); S5_s1 76,7; S8_pointer 60; X1_sum 70 tapi ±265 s/tugas |
-
-- **Setelah run selesai:** laporan di `reports/<tanggal>_lab/`, ringkasan `RINGKASAN.md`, lalu
-  tag `repoqa-final`. Sejak tag itu repo `repoqa` dibekukan.
+- **RepoQA:** run utama di lab (44 konfigurasi, Qwen) selesai kecuali 3 konfigurasi LongCodeZip
+  yang diulang setelah perbaikan V6. Lalu laporan `reports/<tanggal>_lab/`, `RINGKASAN.md`, dan tag
+  `repoqa-final` (repo `repoqa` dibekukan sejak tag itu).
+- **Hasil:** baca dari `reports/`, bukan dari dokumen ini.
+- **Berikutnya:** cek dataset (D1), migrasi, adaptor dan S9–S20 (`docs/migrasi/PANDUAN.md`).
 
 ## 3. Aturan (berlaku untuk semua dataset)
 
@@ -63,7 +43,7 @@ Ditulis 2026-12-03 di repo `P4/repoqa` (fork RepoQA). Setelah migrasi, salinanny
    pengetahuan cara benchmark dibuat. Info jawaban hanya boleh dipakai saat **evaluasi**.
 4. Anggaran token memakai tokenizer CodeLlama (seperti RepoQA) untuk semua dataset. Semua
    panggilan LLM tambahan dihitung sebagai token.
-5. Hyperparameter disetel hanya di split dev (seed tetap, di-commit), sebisa mungkin dengan metrik murah tanpa LLM (retensi/recall); angka utama dilaporkan di split test. Semua usulan dijalankan di seluruh tugas dan semuanya dilaporkan; usulan utama (novelty) dipilih pengguna setelah hasil keluar, dan pemilihan itu disebut terbuka (DECISIONS W1).
+5. Hyperparameter disetel hanya di split dev (seed tetap, di-commit), sebisa mungkin dengan metrik murah tanpa LLM (retensi/recall); angka dilaporkan di split test. Semua strategi dijalankan di seluruh tugas (DECISIONS W1).
 6. Jangan mengarang parameter paper. Kalau tidak yakin, tulis TODO di `docs/DECISIONS.md`.
 7. Commit kecil dan sering. **Jangan push**; pengguna yang push. Jangan commit `results/`, cache
    dataset, atau PDF. Pesan commit **tanpa** baris `Co-Authored-By: Claude` atau atribusi Claude
@@ -192,7 +172,7 @@ Daftar dataset dan semua run yang direncanakan: `docs/ROADMAP.md`.
 | Langkah | Isi | Di mana |
 |---|---|---|
 | D1 | Cek sumber resmi: format, lisensi, ukuran unduhan, distribusi panjang (token CodeLlama), metrik dan skrip penilai resmi. Catat di `docs/DECISIONS.md`. Data > ±200 MB tidak diunduh di laptop | laptop (baca) |
-| D2 | Tetapkan: definisi `query`, template prompt asli, penilai asli, split dev/test (seed tetap, di-commit), dan subset yang muat di lab (≤ ±24K token supaya `full` tidak terpotong, atau dilaporkan per kelompok panjang) | laptop |
+| D2 | Cek ulang kolom berlaku/tidak berlaku di ROADMAP tabel 2 untuk dataset ini (masih perkiraan). Tetapkan: definisi `query`, template prompt asli, penilai asli, split dev/test (seed tetap, di-commit), dan subset yang muat di lab (≤ ±24K token supaya `full` tidak terpotong, atau dilaporkan per kelompok panjang) | laptop |
 | D3 | Adaptor `benchmarks/<nama>/` + tes: `full` identik dengan evaluasi asli, plus pipeline FakeClient ≤ 12 tugas | laptop |
 | D4 | Preliminary 30 tugas di lab (menangkap error); penyetelan hyperparameter hanya di dev | lab |
 | D5 | Run utama, laporan di `reports/<nama>/` | lab |
@@ -207,8 +187,7 @@ nanti SKB v2. Strategi khusus RepoQA (S6, S8, S4_llm) tidak dibawa. Lihat
 2. Daftar dataset dan urutan (**bagian 7**).
 3. Embedding modern pertama (**CodeRankEmbed**, lalu Qwen3-Embedding-0.6B).
 4. DeepSeek: tanpa `full`, ganti model ≥ 32K, atau tetap ditahan (**ditahan**).
-5. Analisis tumpang-tindih kata RepoQA (**dikerjakan** setelah run utama, di repo lama sebelum tag,
-   atau di repo baru).
+5. Analisis tumpang-tindih kata RepoQA (**dikerjakan** di Tahap 2, sebelum tag).
 6. Butir lama dari Fase 5: ambang S4/S6 disetel di dev, `drop_loser` S6, penyamaan bobot
    S2/S3 (**ditunda**, hanya relevan untuk RepoQA).
 
@@ -246,7 +225,7 @@ Konteks lengkap dan riwayat: docs/migrasi/KONTEKS.md.
   params, seed). Dilarang memakai info jawaban atau pengetahuan cara benchmark dibuat; info
   jawaban hanya untuk evaluasi.
 - Anggaran token = tokenizer CodeLlama. Semua panggilan LLM tambahan dihitung sebagai token.
-- Hyperparameter disetel hanya di split dev (seed tetap, di-commit), sebisa mungkin dengan metrik murah tanpa LLM (retensi/recall); angka utama dilaporkan di split test. Semua usulan dijalankan di seluruh tugas dan semuanya dilaporkan; usulan utama (novelty) dipilih pengguna setelah hasil keluar, dan pemilihan itu disebut terbuka (DECISIONS W1).
+- Hyperparameter disetel hanya di split dev (seed tetap, di-commit), sebisa mungkin dengan metrik murah tanpa LLM (retensi/recall); angka dilaporkan di split test. Semua strategi dijalankan di seluruh tugas (DECISIONS W1).
 - Jangan mengarang parameter paper. Tidak yakin -> TODO di docs/DECISIONS.md.
 - Commit kecil dan sering. Jangan push. Jangan commit results/, cache dataset, atau PDF.
 - Pesan commit tanpa baris Co-Authored-By Claude atau atribusi Claude lain.

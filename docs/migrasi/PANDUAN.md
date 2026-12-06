@@ -80,8 +80,7 @@ kamu sudah punya **cadangan klaim kecil** (RepoQA saja).
 > Catat di `docs/DECISIONS.md`. Jangan unduh data besar. Laporkan dataset mana yang lolos dan
 > penggantinya kalau ada yang gagal.
 
-Hasilnya: **daftar dataset final**. Ini juga menentukan usulan mana yang berlaku di semua dataset
-(W2).
+Hasilnya: **daftar dataset**, dan kolom berlaku/tidak berlaku di ROADMAP tabel 2 dicek ulang.
 
 ### Tahap 4. Siapkan repo baru (kamu, ±5 menit)
 
@@ -131,12 +130,9 @@ Satu dataset per putaran, lalu usulan S9–S20:
    utama sesuai ROADMAP tabel 2 dan 3. Perkiraan ±4–8 hari lab.
 3. `python lab.py report` setelah setiap dataset selesai, lalu commit dan push laporannya.
 
-### Tahap 8. Pilih novelty (kamu, dibantu Claude)
+### Tahap 8. Pilih novelty (kamu)
 
-- Pilih **satu** usulan yang paling banyak menang (W2).
-- Dataset di paper = dataset tempat usulan itu berlaku.
-- Semua usulan lain tetap masuk tabel eksplorasi atau lampiran, dan disebut terbuka bahwa novelty
-  dipilih setelah hasil keluar (W1).
+Lihat catatan pribadimu: [../pribadi/KEPUTUSAN_PAPER.md](../pribadi/KEPUTUSAN_PAPER.md).
 
 ### Tahap 9. Ablasi (lab)
 
@@ -157,7 +153,7 @@ Bahan per bagian:
 | Metode (usulan terpilih + baseline) | `docs/PLAN.md`, `docs/EKSPLORASI_IDE.md`, `docs/ROADMAP.md` bagian 5 |
 | Pengaturan eksperimen, hyperparameter, penyimpangan | `docs/DECISIONS.md`, `docs/ROADMAP.md` bagian 5 |
 | Hasil | `reports/` |
-| Keterbatasan | `docs/DECISIONS.md` (V4–V6, W1, W2), `docs/GENERALISASI.md` |
+| Keterbatasan | `docs/DECISIONS.md` (V4–V6, W1), `docs/GENERALISASI.md` |
 
 Bab metodologi RepoQA sudah bisa mulai ditulis sekarang, tanpa menunggu angka.
 

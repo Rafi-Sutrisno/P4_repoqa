@@ -1,15 +1,8 @@
 # Roadmap eksperimen: dataset dan semua yang dijalankan
 
-Keputusan dasar (DECISIONS W1):
-- **Pemilihan usulan tanpa split.** Semua strategi dijalankan di **seluruh tugas** setiap dataset.
-  Setelah hasil keluar, pengguna memilih satu usulan sebagai novelty. Semua usulan lain tetap
-  dilaporkan (tabel eksplorasi atau lampiran), dan pemilihan pasca-hasil disebut terbuka.
-- **Hyperparameter tetap disetel di split dev**, sebisa mungkin dengan metrik murah tanpa LLM.
-  Angka utama dilaporkan di split test (bagian 5).
-- **Novelty = satu usulan saja (DECISIONS W2).** Dataset di paper = dataset tempat usulan itu
-  **berlaku** (kolom bukan "–" di tabel 2). Kalau usulan terbaik hanya berlaku di 3 dataset, paper
-  ditulis dengan 3 dataset itu sejak awal. Ini pembatasan karena *tidak berlaku*, bukan karena
-  hasilnya jelek; dataset tempat usulan berlaku tapi kalah tetap dilaporkan.
+Keputusan dasar (DECISIONS W1): semua strategi dijalankan di **seluruh tugas** setiap dataset.
+Hyperparameter disetel hanya di split dev, sebisa mungkin dengan metrik murah tanpa LLM; angka
+dilaporkan di split test (bagian 5).
 
 Anggaran utama 2K token (tokenizer CodeLlama). Model penjawab `qwen2.5-coder:7b-instruct`.
 
@@ -32,6 +25,9 @@ bagian 7).
 ## Tabel 2. Semua yang dijalankan (2K, seluruh tugas)
 
 ✔ = sudah ada dari run RepoQA, ✓ = dijalankan, – = tidak berlaku (alasan di kolom terakhir)
+
+Kolom ✓/– adalah **perkiraan** dari bentuk kueri dan jawaban tiap dataset, belum dicoba. Dicek ulang
+per dataset saat D1/D2; tanda – bisa berubah jadi ✓ kalau ternyata ada cara wajar menerapkannya.
 
 | Kelompok | Konfigurasi | RepoQA | RepoBench-P | LongCodeU | BugLoc | Catatan |
 |---|---|---|---|---|---|---|
@@ -77,13 +73,7 @@ yang di sini diberi nomor S9–S19).
 
 ---
 
-## Usulan yang berlaku di keempat dataset
-
-Kalau novelty harus berlaku di semua 4 dataset (W2), kandidatnya: **S1, S2, S3, S4, S7, S9, S10,
-S11, S13, S15, S16, S17, S19, S20**. S12 (butuh kueri bahasa alami) dan S5 tidak berlaku di
-RepoBench-P; S14 dan S18 tidak berlaku di RepoQA; S6 dan S8 hanya di sebagian dataset.
-
-**Pembeda usulan yang berasal dari metode yang sudah ada:**
+## Pembeda usulan dari metode asal
 
 | Usulan | Asal | Pembeda (perumusan kita) | Pembanding wajib |
 |---|---|---|---|
@@ -103,7 +93,7 @@ RepoBench-P; S14 dan S18 tidak berlaku di RepoQA; S6 dan S8 hanya di sebagian da
 
 ---
 
-## Tabel 4. Ablasi (setelah novelty dipilih)
+## Tabel 4. Ablasi (setelah usulan utama dipilih)
 
 - Kalau pilihannya **S20**: S20 dikurangi satu komponen (tanpa S9-makna, tanpa S11, tanpa
   S12/S14, tanpa S16, tanpa S19), di keempat dataset.
@@ -178,4 +168,4 @@ menangkap error sebelum run panjang, bukan untuk penyetelan.
 2. Cek dataset (D1), lalu migrasi ke repo baru (`docs/migrasi/PANDUAN.md`).
 3. Buat adaptor dataset dan implementasi S9–S20 (dengan tes), lalu preliminary.
 4. Run tabel 2 per dataset, lalu tabel 3.
-5. Pilih novelty, lalu run ablasi (tabel 4).
+5. Pengguna memilih usulan utama, lalu run ablasi (tabel 4).
