@@ -29,6 +29,7 @@ Tidak di semua dataset: S5 dan S12 (tidak di RepoBench-P), S14 dan S18 (tidak di
 ## Bahan untuk memilih
 
 - Tabel hasil per dataset: `reports/`
-- Teknik dan sisi NLP setiap usulan: `docs/ROADMAP.md` bagian 5
+- Teknik dan sisi NLP setiap usulan: `docs/ROADMAP.md` bagian 5 dan `docs/KATALOG_METODE.md`
+- Contoh abstrak per usulan (angka karangan): [CONTOH_ABSTRAK.md](CONTOH_ABSTRAK.md)
 - Bentuk tabel hasil yang enak dibaca: tabel utama (semua metode × dataset), ringkasan
   menang/seri/kalah terhadap baseline terbaik, dan skor per tingkat tumpang-tindih kata.
