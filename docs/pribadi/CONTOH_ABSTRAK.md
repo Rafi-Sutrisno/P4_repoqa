@@ -9,7 +9,9 @@ nama dan boleh kamu ganti.
 
 ## Struktur yang diikuti
 
-Mengikuti pola abstrak QMQL (IJAIN 2026), sekitar 140–170 kata:
+Mengikuti pola abstrak QMQL (IJAIN 2026). Panjangnya sekitar 170–210 kata, lebih panjang dari QMQL
+(±140) karena ada dua kalimat pembuka umum. Kalau batas kata jurnal lebih ketat, pendekkan kalimat 2
+atau buang angka baseline yang kurang penting di kalimat hasil.
 
 | # | Bagian | Isi | Spesifik? |
 |---|---|---|---|
