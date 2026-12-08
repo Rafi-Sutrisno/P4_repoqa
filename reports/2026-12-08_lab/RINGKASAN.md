@@ -4,10 +4,8 @@ Sumber angka: [summary.md](summary.md) (split test) dan [summary_all.md](summary
 Model penjawab `qwen2.5-coder:7b-instruct` (Ollama), ambang BLEU 0,8, pass@1 dengan
 `ignore_comments=True` (angka utama, seperti paper LongCodeZip). Konfigurasi: [lab.toml](lab.toml).
 
-**Belum termasuk:** uji statistik berpasangan dan analisis tumpang-tindih kata. Keduanya butuh hasil
-per tugas yang ada di lab (`python -m repoqa_ctx.analyze`). Jadi selisih di bawah ini masih
-**selisih mentah**, belum tentu signifikan. Pada 540 tugas, selisih sekitar 3 poin atau kurang perlu
-diuji dulu sebelum disebut "lebih baik".
+Bagian 1–7 ditulis dari tabel rata-rata. Uji statistik berpasangan dan analisis tumpang-tindih kata
+ada di bagian 8 (sumber: [analysis.md](analysis.md) dan [per_task.csv](per_task.csv)).
 
 Kode B dan S mengikuti [docs/KATALOG_METODE.md](../../docs/KATALOG_METODE.md).
 
@@ -190,3 +188,58 @@ python -m repoqa_ctx.analyze results/ctx --out reports/2026-12-08_lab
 
 Perintah ini menghasilkan `per_task.csv` dan `analysis.md` (McNemar, Holm, CI bootstrap, pass@1
 per kelompok tumpang-tindih kata).
+
+---
+
+## 8. Uji statistik dan tumpang-tindih kata (split test, anggaran 2048)
+
+McNemar eksak dua sisi pada tugas yang sama; "hanya A / hanya B" = tugas yang lulus di satu metode saja.
+
+### 8.1 Perbandingan kunci
+
+| Perbandingan | pass@1 | hanya A | hanya B | p |
+|---|---|---|---|---|
+| B5 BM25+ vs full | 83,1 vs 84,6 | 42 | 50 | 0,47 (tidak signifikan) |
+| LongCodeZip 1.5b vs full | 81,1 vs 84,6 | 42 | 61 | 0,076 (tidak signifikan) |
+| B5 vs LongCodeZip 1.5b | 83,1 vs 81,1 | 58 | 47 | 0,33 (tidak signifikan) |
+| B5 vs S1 | 83,1 vs 76,3 | 60 | 23 | 6·10⁻⁵ (Holm 0,0008) |
+| S5_s1 vs S1 | 79,1 vs 76,3 | 35 | 20 | 0,058 (Holm 0,41) |
+| B5 vs S5_s1 | 83,1 vs 79,1 | 49 | 27 | 0,015 |
+| S1 vs S1_equal_weights | 76,3 vs 75,2 | 23 | 17 | 0,43 (tidak signifikan) |
+
+- **B5 setara full** secara statistik, dengan token input ~7 kali lebih sedikit. LongCodeZip juga tidak
+  berbeda signifikan dari full, dan B5 vs LongCodeZip pun tidak berbeda signifikan.
+- **Ada 42 tugas yang lulus dengan B5 tetapi gagal dengan full**: bukti efek penyaringan pengecoh.
+- Bobot dev S1 [3,1,1,3] tidak berbeda signifikan dari bobot setara.
+
+### 8.2 Per kelompok tumpang-tindih kata
+
+Kelompok = sepertiga dari 600 tugas menurut proporsi kata deskripsi yang muncul di fungsi jarum
+(batas 0,098 dan 0,167). Test: rendah n = 174, sedang n = 180, tinggi n = 186.
+
+| Metode | rendah | sedang | tinggi |
+|---|---|---|---|
+| full | 73,6% | 89,4% | 90,3% |
+| B5 BM25+ | 66,1% | **90,0%** | **92,5%** |
+| LongCodeZip 1.5b | **74,1%** | 85,0% | 83,9% |
+| LongCodeZip 0.5b | 72,4% | 81,7% | 88,7% |
+| S5_s1 (HyDE) | 70,7% | 84,4% | 81,7% |
+| S1 | 63,8% | 83,3% | 81,2% |
+| BM25 polos | 32,2% | 63,9% | 82,8% |
+| RAG UniXcoder (paper) | 46,6% | 48,9% | 46,8% |
+
+| B5 vs … per kelompok | rendah | sedang | tinggi |
+|---|---|---|---|
+| LongCodeZip 1.5b | −8,0 (p = 0,054) | +5,0 (p = 0,12) | **+8,6 (p = 0,007)** |
+| S5_s1 | −4,6 (p = 0,22) | +5,6 (p = 0,041) | **+10,8 (p < 0,001)** |
+| full | −7,5 (p = 0,085) | +0,6 (p = 1) | +2,2 (p = 0,48) |
+
+- **BM25 kuat saat kata-katanya cocok dan melemah saat tidak cocok.** Di kelompok tinggi B5 di atas full
+  dan LongCodeZip; di kelompok rendah B5 tertinggal dari full, LongCodeZip, dan HyDE.
+- **HyDE (C) membantu di kelompok rendah tetapi merusak di kelompok tinggi.** Ini alasan langsung untuk
+  gerbang: HyDE hanya dipanggil saat BM25 ragu.
+- **Batas atas gabungan (oracle):** tugas yang lulus di B5 **atau** S5_s1 = 88,1% (rendah 77,6%);
+  B5 **atau** LongCodeZip = 91,9% (rendah 83,3%). Keduanya di atas full (84,6%). Ini batas atas
+  dengan gerbang sempurna, bukan hasil yang bisa dicapai langsung.
+- Rata-rata tumpang-tindih per bahasa: cpp 0,097 (terendah), rust 0,112, java 0,143, go 0,161,
+  typescript 0,168, python 0,170. Ini cocok dengan B5 yang paling lemah di cpp.
