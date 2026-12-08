@@ -48,6 +48,31 @@ masukan: kueri q, kode panjang W, anggaran B token
 6. Tugas hilir      prompt asli dataset + konteks ini → model penjawab → metrik resmi
 ```
 
+### 3.1 Mana yang abstraksi (beda per dataset) dan mana yang tetap
+
+Setiap langkah masuk salah satu dari tiga lapis berikut. Kalau suatu bagian berubah, ia hanya boleh
+berubah **per dataset**, dan berlaku sama untuk **semua pembanding** di dataset itu (baseline, pesaing,
+ablasi, usulan). Dengan begitu, perbedaan skor hanya datang dari cara mengurutkan unit.
+
+| Lapis | Bagian | Ditentukan oleh | Sama untuk semua pembanding? |
+|---|---|---|---|
+| **Adapter dataset** (abstraksi) | kueri q (apa yang dipakai sebagai "pertanyaan") | dataset | ya |
+| | unit u (fungsi, potongan, file) dan cara memecahnya | dataset + bahasa | ya (pesaing yang punya unitisasi sendiri, misalnya LongCodeZip, tetap memakai unitisasinya sendiri dan dicatat) |
+| | anggaran B (nilai utama + uji ketahanan) | dataset (lihat ukuran target, §7.1) | ya |
+| | render konteks (urutan asli, header path, penanda "...") | dataset | ya |
+| | prompt, model penjawab, metrik | dataset resmi | ya, tidak diubah |
+| **Inti usulan** (tetap di semua dataset) | penilai leksikal BM25 (k1 = 1,5, b = 0,75, tokenisasi identifier, stopword) | usulan | — |
+| | penilai LM: PPL(q) − PPL(q \| u), model penilai 1.5B | usulan | — |
+| | union bergiliran 1:1, pengisian rakus unit utuh | usulan | — |
+| **Pengukuran** (tetap di semua dataset) | tokenizer penghitung anggaran, pencatatan biaya penilai, split dev/test, McNemar + Holm, kelompok tumpang-tindih kata | protokol | ya |
+
+Konsekuensinya:
+
+- Pindah dataset = menulis adapter baru (kueri, unit, render, anggaran). **Inti usulan tidak disetel ulang.**
+  Kalau ternyata harus disetel, itu dicatat sebagai keterbatasan.
+- Hyperparameter inti dikunci dari dev RepoQA. Dataset lain hanya boleh memilih anggaran dari ukuran
+  target, bukan dari skor.
+
 ## 4. Teknik per komponen (nama umum, asal, dan pemakaian di kita)
 
 | No | Teknik | Penjelasan umum | Asal | Di kita |
@@ -88,7 +113,8 @@ dilaporkan terpisah (seperti kolom `compress` untuk LongCodeZip).
 
 ## 7. Gambaran di multi-dataset
 
-Kerangka (langkah 1–8) tetap. Yang berubah per dataset hanya **unit**, **kueri**, dan **metrik**.
+Kerangka (langkah 1–6) tetap. Yang berubah per dataset hanya lapis adapter di §3.1: **kueri**, **unit**,
+**anggaran**, **render**, dan **metrik**.
 
 | Dataset | Kueri q | Unit u | Skor LM | Metrik | Pesaing khusus |
 |---|---|---|---|---|---|
@@ -100,6 +126,47 @@ Kerangka (langkah 1–8) tetap. Yang berubah per dataset hanya **unit**, **kueri
 Detail format setiap dataset dipastikan di tahap cek dataset (D1). Hipotesis yang diuji di setiap
 dataset: union ≥ masing-masing keluarga, dan keuntungan terbesar ada di tugas dengan tumpang-tindih
 kata rendah.
+
+### 7.1 Ukuran target dibanding anggaran
+
+Metode seleksi hanya bisa berhasil kalau target (bagian kode yang wajib ada di konteks) muat dalam
+anggaran. Kalau tugasnya menyuruh model **menyalin** kode, unit target harus utuh. Jadi ukuran target
+diukur dulu di setiap dataset sebelum anggaran dipilih.
+
+RepoQA SNF, 600 needle, token CodeLlama (diukur 2026-12-08 dari dataset):
+
+| Ukuran | Token |
+|---|---|
+| median | 112 |
+| p90 | 432 |
+| p99 | 845 |
+| maksimum | 924 |
+| needle > 512 token | 33 tugas |
+| needle > 1024 token | 0 |
+
+Artinya:
+
+- Di anggaran 2048, **semua needle muat**. Kegagalan seleksi datang dari urutan, bukan ukuran.
+- Di 1024, needle besar memakan lebih dari separuh anggaran. Penurunan skor di 1024 sebagian karena ini.
+- Di HLCS, fungsi besar yang salah dipilih penilai LM menghabiskan jatah lebih cepat. Ini dicek di
+  retensi dev.
+
+Rencana per dataset (diverifikasi saat cek dataset D1):
+
+| Dataset | Target yang harus ada di konteks | Bisa lebih besar dari anggaran? | Penanganan |
+|---|---|---|---|
+| RepoQA SNF | 1 fungsi (disalin) | tidak (maks 924) | unit = fungsi utuh |
+| RepoBench-P | potongan kode lintas file yang membantu baris berikutnya | jarang, potongan pendek | unit = potongan/fungsi; anggaran mungkin lebih kecil |
+| LCA bug localization | file yang perlu diubah | ya, banyak file besar | metriknya recall@k atas **peringkat** file, jadi tidak ada pengisian konteks; kalau dipakai varian dengan model penjawab, file dirender sebagai kerangka (signature + docstring) |
+| LongCodeU | tergantung sub-tugas | kadang | unit = fungsi; jumlah target yang terlalu besar dilaporkan |
+
+Aturan umum:
+
+1. Ukur ukuran target (median, p99, maks, jumlah di atas anggaran) sebelum run.
+2. Target yang lebih besar dari anggaran dilaporkan sebagai **batas atas** semua metode seleksi, bukan
+   dibuang diam-diam. Semua pembanding dirugikan sama.
+3. Jawaban yang **menyalin** kode butuh unit utuh. Jawaban yang **menunjuk** (nama file/fungsi) boleh
+   memakai unit ringkas.
 
 ## 8. Susunan eksperimen paper
 
@@ -155,3 +222,4 @@ varian rasio dan intersection; kalau semua lebih rendah, kembali ke pilihan lain
 |---|---|---|---|
 | v1 | 2026-12-08 | **ESCALATE**: BM25+ untuk semua tugas; gerbang margin skor; HyDE hanya saat ragu | — |
 | v2 | 2026-12-08 | **HLCS**: union bergiliran penilai leksikal (BM25) dan penilai LM (perplexity bersyarat) | Cek dev ([reports/escalate_gate_dev.md](../../reports/escalate_gate_dev.md)): kegagalan BM25+ adalah kesalahan yang **yakin** (margin justru lebih besar), jadi gerbang margin menurunkan skor di setiap ambang; HyDE hanya menyelamatkan 2 dari 9 kegagalan, penilai LM (LongCodeZip) 8 dari 9. Di test, BM25+ unggul di tumpang-tindih tinggi, LongCodeZip di tumpang-tindih rendah. |
+| v2.1 | 2026-12-08 | HLCS (metode tidak berubah) | Dokumentasi: pembagian lapis adapter / inti / pengukuran (§3.1) dan ukuran target vs anggaran (§7.1). |
