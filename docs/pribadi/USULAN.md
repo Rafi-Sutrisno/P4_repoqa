@@ -135,13 +135,17 @@ kata rendah.
 
 ## 10. Rencana kerja sampai run lab
 
-| Langkah | Di mana | Isi |
-|---|---|---|
-| 1 | laptop | penilai LM per unit sebagai tahap pra-hitung (venv kompresi, GPU di lab), hasil per tugas disimpan di cache `results/` |
-| 2 | laptop | strategi `hlcs` (union bergiliran, intersection, rasio) yang membaca cache skor LM + tes dengan skor palsu |
-| 3 | lab | pra-hitung skor LM untuk 600 tugas (perkiraan ±1 jam, sebanding tahap kompresi LongCodeZip) |
-| 4 | lab | cek retensi di dev (tanpa model penjawab, cepat) → kirim ke laptop |
-| 5 | lab | run penuh: HLCS + ablasi di anggaran 2048, lalu `python lab.py report` dan `analyze` |
+| Langkah | Di mana | Isi | Status |
+|---|---|---|---|
+| 1 | laptop | penilai LM per unit (`lm_rank`, tahap compress) | selesai (commit `1ea75a8`, DECISIONS H1–H5) |
+| 2 | laptop | strategi `hlcs` (union, intersection, rasio) + ablasi BM25+ + tes | selesai (58 tes lulus; penilai LM asli dites di CPU) |
+| 3 | lab | `python lab.py retention`: pra-hitung skor LM 600 tugas + retensi dev | menunggu |
+| 4 | laptop | baca retensi dev → putuskan lanjut atau tidak (go/no-go) | menunggu |
+| 5 | lab | nyalakan grup `hlcs` → `python lab.py run` → `python lab.py report` | menunggu |
+
+**Go/no-go di langkah 4** (ditetapkan sebelum melihat hasil): lanjut ke run penuh kalau retensi dev
+HLCS (union 1:1) di anggaran 2048 **≥ retensi BM25+** (dev 88,3%). Kalau lebih rendah, lihat dulu
+varian rasio dan intersection; kalau semua lebih rendah, kembali ke pilihan lain.
 
 ---
 
