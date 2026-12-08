@@ -33,3 +33,44 @@ Tidak di semua dataset: S5 dan S12 (tidak di RepoBench-P), S14 dan S18 (tidak di
 - Contoh abstrak per usulan (angka karangan): [CONTOH_ABSTRAK.md](CONTOH_ABSTRAK.md)
 - Bentuk tabel hasil yang enak dibaca: tabel utama (semua metode × dataset), ringkasan
   menang/seri/kalah terhadap baseline terbaik, dan skor per tingkat tumpang-tindih kata.
+
+---
+
+## Keputusan 2026-12-08 (setelah run utama RepoQA)
+
+Dasar: [reports/2026-12-08_lab/RINGKASAN.md](../../reports/2026-12-08_lab/RINGKASAN.md). S1 kalah dari
+B5 karena RRF atas bidang yang lemah; B5 hampir menyamai full. Patokan tingkat klaim: paper TS-HEFS
+(IASC 2026) dan QMQL (IJAIN 2026).
+
+**Usulan utama: ESCALATE** = A + A' + B + C.
+
+| Komponen | Isi |
+|---|---|
+| A | BM25 per unit fungsi (= B5 `rag_fn_bm25_plus`), selalu |
+| A' | nama/doc menambah skor lewat penjumlahan (bukan RRF); dipakai hanya kalau terbukti di dev |
+| B | gerbang ragu: selisih skor peringkat 1 vs 2 kecil |
+| C | tebakan target oleh LLM (HyDE), hanya saat ragu; tebakan jadi kueri tambahan |
+
+**Baseline (acuan):** B1 full, B2 no_context, B3 random_line/random_token, `rag_fn_bm25` (BM25 polos),
+`rag_sw_bm25_256`, B11 LLMLingua-2.
+
+**Pesaing (dijalankan ulang, pengaturan sama):** B9 LongCodeZip, B10 LongLLMLingua, B6 RAG UniXcoder
+(versi paper), B5 BM25+ per fungsi. Opsional versi kuat: B7 CodeRankEmbed, B8 BM25 + reranker.
+
+**Ablasi:** A saja (= B5); A + A'; A + A'(RRF) (= S1 lama); A + C selalu (= HyDE tanpa gerbang);
+A + B + C (ESCALATE); variasi ambang B (kurva biaya vs skor). Ditambah dua ablasi B5 untuk jalur
+cadangan: hanya fungsi tanpa stopword, semua potongan dengan stopword.
+
+**Analisis:** McNemar + Holm (ESCALATE vs B5, vs A + C selalu, vs LongCodeZip, vs full); skor per
+kelompok tumpang-tindih kata; biaya (token input, % tugas dieskalasi, detik/tugas); angka paper
+LongCodeZip sebagai perbandingan salinan; tabel limitation di kajian pustaka.
+
+**Aturan keputusan (ditetapkan sebelum melihat hasil ESCALATE):**
+
+| ESCALATE vs B5 (McNemar) | Arah paper |
+|---|---|
+| lebih baik signifikan (keseluruhan atau kelompok tumpang-tindih rendah) | ESCALATE usulan; B5 pesaing + ablasi "A saja" |
+| tidak beda signifikan | ESCALATE tetap usulan (tidak kalah, biaya kecil), kecuali biayanya tidak sebanding → jalur cadangan |
+| lebih buruk signifikan | **Jalur cadangan:** pipeline B5 (AST per fungsi, hanya fungsi, stopword, urutan asli) sebagai usulan; ESCALATE dan S1–S8 dilaporkan sebagai temuan negatif |
+
+Usulan lain (S2, S3, S6–S20) tidak dikejar untuk paper pertama.
