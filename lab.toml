@@ -83,8 +83,8 @@ strategies = [
   "B5_no_stopwords", "B5_all_chunks",
 ]
 
-[groups.hlcs_budgets]          # optional budget curve (B5 and LongCodeZip already have 1024/4096)
-on = false
+[groups.hlcs_budgets]          # budget curve on all 600 tasks (anggaran_lain only had 120);
+on = true                      # analyze uses the 600-task run when a 120-task one has the same label
 tasks = "all"
 budgets = [1024, 4096]
-strategies = ["LM_only", "HLCS"]
+strategies = ["rag_fn_bm25_plus", "longcodezip_1.5b", "LM_only", "HLCS"]

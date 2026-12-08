@@ -186,7 +186,21 @@ Aturan umum:
 |---|---|
 | lebih baik signifikan dari keduanya (keseluruhan atau kelompok rendah) | HLCS sebagai usulan |
 | setara salah satu, lebih baik dari yang lain | HLCS tetap usulan dengan klaim "menggabungkan kelebihan keduanya" bila per kelompok terlihat jelas; kalau tidak, jalur cadangan |
+| setara keduanya (tidak signifikan ke mana pun) | usulan = varian termurah di antara yang setara (BM25+, tanpa model tambahan); HLCS dan LM saja dilaporkan sebagai temuan, plus keunggulan di metrik pendukung kalau ada |
 | lebih buruk dari BM25+ | jalur cadangan: pipeline BM25+ sebagai usulan + temuan empiris |
+
+Baris "setara keduanya" dan metrik pendukung di bawah ditambahkan 2026-12-08, **setelah** retensi dev
+tetapi **sebelum** hasil run penuh HLCS ada.
+
+**Metrik pendukung** (dideklarasikan sebelum hasil run penuh):
+
+1. **Anggaran 1024 dan 4096** (600 tugas) untuk BM25+, LongCodeZip 1.5B, LM saja, dan HLCS. Uji
+   McNemar yang sama, per anggaran.
+2. **Skor kelompok terburuk**: skor terendah di antara kelompok tumpang-tindih kata rendah, sedang,
+   dan tinggi. Mengukur metode mana yang paling stabil.
+3. Ambang BLEU 0,0–1,0 sebagai uji ketahanan (sudah dicatat otomatis).
+
+Klaim utama tetap dari anggaran 2048. Menang di metrik pendukung hanya ditulis sebagai klaim pendukung.
 
 ## 9. Risiko
 
@@ -208,7 +222,7 @@ Aturan umum:
 | 2 | laptop | strategi `hlcs` (union, intersection, rasio) + ablasi BM25+ + tes | selesai (58 tes lulus; penilai LM asli dites di CPU) |
 | 3 | lab | `python lab.py retention`: pra-hitung skor LM 600 tugas + retensi dev | selesai ([reports/2026-12-08_retention_dev](../../reports/2026-12-08_retention_dev/summary.md)) |
 | 4 | laptop | baca retensi dev → putuskan lanjut atau tidak (go/no-go) | selesai: **lanjut**, tapi tipis (lihat di bawah) |
-| 5 | lab | nyalakan grup `hlcs` → `python lab.py run` → `python lab.py report` | menunggu |
+| 5 | lab | grup `hlcs` (7 run, 2048) + `hlcs_budgets` (8 run, 1024/4096, 600 tugas) → `python lab.py run` → `python lab.py report` | siap jalan |
 
 **Go/no-go di langkah 4** (ditetapkan sebelum melihat hasil): lanjut ke run penuh kalau retensi dev
 HLCS (union 1:1) di anggaran 2048 **≥ retensi BM25+** (dev 88,3%). Kalau lebih rendah, lihat dulu

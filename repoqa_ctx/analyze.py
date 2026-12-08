@@ -150,7 +150,10 @@ def collect(root: str) -> Tuple[Dict[str, Dict[str, int]], Dict[str, Dict], Dict
     """Finished, non-dry runs -> ({label: {uid: pass}}, {uid: task info}, dataset)."""
     runs = [r for r in load_runs(root) if r["complete"] and not r["cfg"]["identity"]["dry_run"]]
     models = sorted({r["cfg"]["identity"]["model"] for r in runs})
-    datasets, results, tasks = {}, {}, {}
+    # A run on all tasks supersedes an earlier --limit run with the same label (e.g. a 120-task
+    # budget sweep later redone on all 600); identical task counts are still an error.
+    runs.sort(key=lambda r: len(r["records"]), reverse=True)
+    datasets, results, tasks, sizes = {}, {}, {}, {}
     for run in runs:
         ident = run["cfg"]["identity"]
         path = ident["dataset_path"]
@@ -160,7 +163,11 @@ def collect(root: str) -> Tuple[Dict[str, Dict[str, int]], Dict[str, Dict], Dict
         if len(models) > 1:
             label = f"{ident['model']}/{label}"
         if label in results:
-            raise SystemExit(f"two finished runs with the same label {label}; keep one in {root}")
+            if sizes[label] == len(run["records"]):
+                raise SystemExit(f"two finished runs with the same label {label}; keep one in {root}")
+            print(f"{label}: using the {sizes[label]}-task run, skipping a {len(run['records'])}-task run")
+            continue
+        sizes[label] = len(run["records"])
         results[label] = per_task_pass(ident["model"], datasets[path], run["records"])
         for rec in run["records"]:
             tasks.setdefault(

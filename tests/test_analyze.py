@@ -66,3 +66,16 @@ def test_analyze_end_to_end(mini_dataset, task_cache, tmp_path, monkeypatch):
     assert {r["overlap_group"] for r in rows} <= set(A.GROUPS)
     text = open(os.path.join(out, "analysis.md"), encoding="utf-8").read()
     assert "### Against S1@2048" in text and "### Against full" in text
+
+
+def test_collect_prefers_larger_run(mini_dataset, task_cache, tmp_path, monkeypatch):
+    """A 12-task rerun supersedes a 6-task run with the same label (budget sweep redone)."""
+    _, path = mini_dataset
+    monkeypatch.setattr(T, "TASK_CACHE_DIR", task_cache)
+    root = str(tmp_path / "ctx")
+    for limit in ("6", "12"):
+        argv = ["--strategy", "full", "--llm", "fake", "--fake-mode", "oracle",
+                "--limit", limit, "--dataset-path", path, "--result-dir", root]  # fmt: skip
+        run.run_experiment(run.parse_args(argv))
+    results, _, _ = A.collect(root)
+    assert sorted(results) == ["full"] and len(results["full"]) == 12
