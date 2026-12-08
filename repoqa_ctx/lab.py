@@ -4,6 +4,7 @@
     python lab.py check    is Ollama set up correctly? (scripts/lab_check.py)
     python lab.py plan     show what `run` would do, without running anything
     python lab.py run      run everything that is switched on in lab.toml
+    python lab.py retention  dev-split needle retention, no answering model (retention_check)
     python lab.py report   summary table (preliminary) or reports/<date>_lab/ (main runs,
                            with per-task paired tests and overlap groups)
 
@@ -63,6 +64,15 @@ CATALOG = {
     "S7": ("graph_neighbors", {"weights": S1_WEIGHTS}),
     "S8_pointer": ("pointer", {"weights": S1_WEIGHTS}),
     "X1_sum": ("index_select", {"index": "sum"}),
+    # v2 proposal: hybrid lexical-LM selection (docs/pribadi/USULAN.md) and its ablations
+    "HLCS": ("hlcs", {}),
+    "HLCS_intersection": ("hlcs", {"mode": "intersection"}),
+    "HLCS_3_1": ("hlcs", {"ratio": [3, 1]}),
+    "HLCS_1_3": ("hlcs", {"ratio": [1, 3]}),
+    "LM_only": ("lm_rank", {}),
+    # ablations of rag_fn_bm25_plus (fallback path)
+    "B5_no_stopwords": ("rag_fn_bm25_ablation", {"stopwords": False}),
+    "B5_all_chunks": ("rag_fn_bm25_ablation", {"functions_only": False}),
 }
 NO_BUDGET = {"full", "no_context", "rag_paper_unixcoder", "pointer"}
 COMPRESSED = {
@@ -73,7 +83,11 @@ COMPRESSED = {
     "llmlingua",
     "llmlingua2",
     "longllmlingua",
+    "lm_rank",
 }
+# Strategies whose compress stage is another strategy's (hlcs reads the lm_rank scores).
+COMPRESS_SOURCE = {"hlcs": "lm_rank"}
+BUDGET_FREE_COMPRESS = {"lm_rank"}  # one cache for all budgets
 PRELIMINARY_TASKS = 30
 
 
@@ -143,6 +157,24 @@ def compress_device(cfg: dict, strategy: str) -> str:
     return cfg.get("compress_device", "auto")
 
 
+def compress_command(cfg: dict, run: dict):
+    """Compress-stage command of a run, or None if the run needs no compress stage."""
+    source = COMPRESS_SOURCE.get(run["strategy"])
+    if source is None and run["strategy"] not in COMPRESSED:
+        return None
+    strategy = source or run["strategy"]
+    args = run["args"]
+    if source:  # only the scorer model is shared with the source strategy
+        args = {k: v for k, v in run["args"].items() if k == "compressor_model"}
+    extra = []
+    if run["budget"] and strategy not in BUDGET_FREE_COMPRESS:
+        extra += ["--budget", str(run["budget"])]
+    if run["limit"]:
+        extra += ["--limit", str(run["limit"])]
+    return [venv_python(".venv-compress"), "-m", "repoqa_ctx.compress", "--strategy", strategy,
+            "--strategy-args", json.dumps(args), "--device", compress_device(cfg, strategy)] + extra  # fmt: skip
+
+
 def run_commands(cfg: dict, run: dict) -> list:
     extra = []
     if run["budget"]:
@@ -151,11 +183,9 @@ def run_commands(cfg: dict, run: dict) -> list:
         extra += ["--limit", str(run["limit"])]
     sargs = json.dumps(run["args"])
     commands = []
-    if run["strategy"] in COMPRESSED:
-        commands.append(
-            [venv_python(".venv-compress"), "-m", "repoqa_ctx.compress", "--strategy", run["strategy"],
-             "--strategy-args", sargs, "--device", compress_device(cfg, run["strategy"])] + extra
-        )  # fmt: skip
+    compress = compress_command(cfg, run)
+    if compress:
+        commands.append(compress)
     commands.append(
         [venv_python(".venv"), "-m", "repoqa_ctx.run", "--resume", "auto",
          "--result-dir", result_dir(cfg), "--ollama-url", cfg.get("ollama_url", "http://localhost:11434"),
@@ -214,6 +244,51 @@ def cmd_run(cfg: dict) -> None:
 
 def cmd_check(cfg: dict) -> None:
     sys.exit(call([venv_python(".venv"), "scripts/lab_check.py", "--models", *cfg["models"]]))
+
+
+def cmd_retention(cfg: dict) -> None:
+    """Needle retention on the dev split without the answering model (dry-run contexts).
+
+    Uses every group with `retention_check = true` (whether `on` or not): compress stage if
+    needed, then contexts only, then a dev-split summary in reports/<date>_retention_dev/.
+    """
+    groups = {n: g for n, g in cfg.get("groups", {}).items() if g.get("retention_check")}
+    if not groups:
+        sys.exit("lab.toml: no group with retention_check = true")
+    out_dir = "results/retention"
+    failed = []
+    for gname, group in groups.items():
+        for name in group.get("strategies", []):
+            strategy, args = CATALOG[name]
+            for budget in [None] if strategy in NO_BUDGET else group.get("budgets", [2048]):
+                run = {"model": None, "group": gname, "name": name, "strategy": strategy,
+                       "args": args, "budget": budget, "limit": None}  # fmt: skip
+                print(f"\n===== retention: {name} B={budget}", flush=True)
+                commands = []
+                compress = compress_command(cfg, run)
+                if compress:
+                    commands.append(compress)
+                commands.append(
+                    [venv_python(".venv"), "-m", "repoqa_ctx.run", "--dry-run", "--resume", "auto",
+                     "--result-dir", out_dir, "--strategy", strategy,
+                     "--strategy-args", json.dumps(args)]
+                    + (["--budget", str(budget)] if budget else [])
+                )  # fmt: skip
+                for command in commands:
+                    if call(command) != 0:
+                        failed.append(f"{name} B={budget}")
+                        break
+    if failed:
+        sys.exit("FAILED: " + ", ".join(failed) + ". Send the error above to the laptop.")
+    out = f"reports/{datetime.date.today():%Y-%m-%d}_retention_dev"
+    code = call([venv_python(".venv"), "-m", "repoqa_ctx.summarize", out_dir, "--split", "dev",
+                 "--by-language", "--out", f"{out}/summary.md"])  # fmt: skip
+    if code:
+        sys.exit(code)
+    print(f"\nRetention report in {out}/. Send it back with:")
+    print(f"  git add {out}")
+    print(f'  git commit -m "reports: dev retention {datetime.date.today():%Y-%m-%d}"')
+    print("  git push")
 
 
 def cmd_report(cfg: dict) -> None:
@@ -284,11 +359,11 @@ def cmd_setup(cfg: dict) -> None:
 def main():
     p = argparse.ArgumentParser(prog="lab.py", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
-    p.add_argument("command", choices=["setup", "check", "plan", "run", "report"])
+    p.add_argument("command", choices=["setup", "check", "plan", "run", "retention", "report"])
     command = p.parse_args().command
     cfg = load_config()
     {"setup": cmd_setup, "check": cmd_check, "plan": cmd_plan, "run": cmd_run,
-     "report": cmd_report}[command](cfg)  # fmt: skip
+     "retention": cmd_retention, "report": cmd_report}[command](cfg)  # fmt: skip
 
 
 if __name__ == "__main__":

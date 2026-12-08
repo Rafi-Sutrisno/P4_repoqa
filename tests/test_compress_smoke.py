@@ -24,6 +24,7 @@ SMALL = {
     "llmlingua": {"compressor_model": "Qwen/Qwen2.5-Coder-0.5B-Instruct"},
     "longllmlingua": {"compressor_model": "Qwen/Qwen2.5-Coder-0.5B-Instruct"},
     "llmlingua2": {"compressor_model": "microsoft/llmlingua-2-bert-base-multilingual-cased-meetingbank"},
+    "lm_rank": {"compressor_model": "Qwen/Qwen2.5-Coder-0.5B-Instruct"},
 }
 
 
@@ -31,7 +32,7 @@ SMALL = {
 def test_compress_smoke(strategy, tmp_path, monkeypatch):
     if strategy in ("llmlingua", "llmlingua2", "longllmlingua"):
         pytest.importorskip("llmlingua")
-    if strategy == "longcodezip":
+    if strategy in ("longcodezip", "lm_rank"):
         from repoqa_ctx.compress.methods import OFFICIAL_DIR
 
         if not os.path.isdir(OFFICIAL_DIR):
@@ -49,7 +50,10 @@ def test_compress_smoke(strategy, tmp_path, monkeypatch):
     entries = [json.loads(line) for line in open(path, encoding="utf-8")]
     assert len(entries) == 3
     for entry in entries:
-        assert 0 < count_tokens(entry["code_context"]) <= BUDGET
+        if strategy == "lm_rank":  # scores only; budget-free cache
+            assert entry["budget"] is None and entry["meta"]["scores"]
+        else:
+            assert 0 < count_tokens(entry["code_context"]) <= BUDGET
         assert entry["compress_tokens"] > 0 and entry["compress_s"] > 0
 
     # The runner's strategy of the same name reads the cache (dry-run, no LLM).

@@ -20,6 +20,7 @@ COMPRESS_STRATEGIES = (
     "llmlingua2",
     "longllmlingua",
     "rag_paper_unixcoder",
+    "lm_rank",
 )
 
 
@@ -38,10 +39,11 @@ def parse_args(argv=None):
 
 def run_compress(args) -> str:
     module = get_strategy(args.strategy)
-    if module.NEEDS_BUDGET and args.budget is None:
+    budget_free = getattr(module, "COMPRESS_BUDGET_FREE", False)
+    if module.NEEDS_BUDGET and not budget_free and args.budget is None:
         raise SystemExit(f"{args.strategy} needs --budget")
-    if not module.NEEDS_BUDGET:
-        args.budget = None
+    if not module.NEEDS_BUDGET or getattr(module, "COMPRESS_BUDGET_FREE", False):
+        args.budget = None  # budget-free cache (lm_rank: scores shared by all budgets)
     params = merge_params(module.DEFAULT_PARAMS, json.loads(args.strategy_args))
     dataset = T.load_dataset(args.dataset_path)
     tasks = T.build_tasks(dataset, args.code_context_size, args.languages, args.limit)

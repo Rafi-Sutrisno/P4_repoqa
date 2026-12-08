@@ -23,6 +23,9 @@ NAMES = (
     "longllmlingua",
     "random_line",
     "random_token",
+    "rag_fn_bm25_ablation",
+    "lm_rank",
+    "hlcs",
 )
 
 

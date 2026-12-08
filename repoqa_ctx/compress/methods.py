@@ -208,6 +208,36 @@ class LongCodeZipRankOnly:
         return context, meta, used
 
 
+class LMUnitScorer:
+    """LM relevance of every function unit (lm_rank / hlcs): official get_condition_ppl.
+
+    Score of unit u = PPL(q) - PPL(q | u) with q = description and the text u + two newlines
+    + q, exactly as the official ranking step (code_compressor.py:1115-1124, condition "prefix", default
+    line granularity). DEVIATION: units are our tree-sitter function units (codeparse), not
+    the official regex chunks, so that BM25 and the LM rank the same units. No context is
+    produced here; the runner packs the units (strategies/lm_rank.py, strategies/hlcs.py).
+    """
+
+    def __init__(self, model_name: str, device: str):
+        compressor_cls = _load_official_code_compressor()
+        config = {"torch_dtype": torch.float32} if device == "cpu" else {}
+        self.cc = compressor_cls(model_name, device_map=device, model_config=config)
+
+    def compress(self, task: Dict, budget, params: Dict):
+        from repoqa_ctx.codeparse import split_window
+        from repoqa_ctx.strategies.lm_rank import function_units, units_digest
+
+        units = split_window(task["code_context"], task["language"])
+        query = task["description"]
+        scores, used = [], self.cc.get_token_length(query)
+        for i in function_units(units):
+            text = units[i].text.replace("<|endoftext|>", "")  # as main.py:321-323
+            scores.append([i, float(self.cc.get_condition_ppl(text, query, "prefix"))])
+            used += self.cc.get_token_length(text + "\n\n" + query)
+        meta = {"scores": scores, "n_units": len(units), "units_digest": units_digest(units)}
+        return "", meta, used
+
+
 # --- LLMLingua family ----------------------------------------------------------------------
 class LLMLinguaFamily:
     def __init__(self, kind: str, model_name: str, device: str):
@@ -282,6 +312,9 @@ def make_compressor(strategy: str, params: Dict, device: str):
         rag = UnixcoderRAG(model, device)
         sliding = strategy == "rag_sw_unixcoder"
         return lambda task, budget: rag.compress(task, budget, params, sliding)
+    if strategy == "lm_rank":
+        scorer = LMUnitScorer(model, device)
+        return lambda task, budget: scorer.compress(task, budget, params)
     if strategy == "longcodezip":
         lcz = LongCodeZipRankOnly(model, device)
         return lambda task, budget: lcz.compress(task, budget, params)

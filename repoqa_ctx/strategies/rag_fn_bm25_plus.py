@@ -13,17 +13,22 @@ NEEDS_BUDGET = True
 DEFAULT_PARAMS = {"k1": 1.5, "b": 0.75}
 
 
+def rank_functions(description: str, units, k1: float, b: float):
+    """Function-unit indices in BM25 order (stop set removed); also used by hlcs."""
+    cands = [i for i, u in enumerate(units) if u.kind == "function"]
+    scores = bm25_scores(
+        tokenize(description, ENGLISH_STOP_WORDS),
+        [tokenize(units[i].text, ENGLISH_STOP_WORDS) for i in cands],
+        k1=k1,
+        b=b,
+    )
+    return cands, [cands[j] for j in rank(scores)]
+
+
 def build_context(inp: StrategyInput, llm=None) -> StrategyOutput:
     params = merge_params(DEFAULT_PARAMS, inp.params)
     units = split_window(inp.code_context, inp.language)
-    cands = [i for i, u in enumerate(units) if u.kind == "function"]
-    scores = bm25_scores(
-        tokenize(inp.description, ENGLISH_STOP_WORDS),
-        [tokenize(units[i].text, ENGLISH_STOP_WORDS) for i in cands],
-        k1=params["k1"],
-        b=params["b"],
-    )
-    ranked = [cands[j] for j in rank(scores)]
+    cands, ranked = rank_functions(inp.description, units, params["k1"], params["b"])
     context, selected = greedy_select(units, ranked, inp.budget)
     return StrategyOutput(
         code_context=context,

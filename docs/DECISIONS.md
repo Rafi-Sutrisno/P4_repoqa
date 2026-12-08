@@ -145,3 +145,13 @@ Sumber: `github.com/YerbaPage/LongCodeZip` @ `617a30b`, di-clone ke `third_party
 | L3 | Nondeterminisme pada temperature 0 (ulang `full` pada sebagian tugas). Belum ada skripnya. |
 | L4 | Template chat dan SYSTEM bawaan Modelfile tiap model. |
 | L5 | deepseek-coder-6.7b-instruct: konteks latihnya 16K, padahal prompt `full` + 1024 token keluaran bisa melewatinya, dan KV cache 24K kemungkinan tidak muat di 12 GB. Offload ke CPU diterima (P11). Porsi model di VRAM dicatat di `run_config.json` (`ollama_ps.vram_share`). |
+
+## Keputusan strategi hlcs, lm_rank, ablasi BM25+ (2026-12-08)
+
+| ID | Keputusan | Alasan | Status |
+|---|---|---|---|
+| H1 | `lm_rank`: skor unit = `CodeCompressor.get_condition_ppl(u, q, "prefix")` resmi LongCodeZip (PPL(q) − PPL(q \| u), u + `"\n\n"` + q, granularity bawaan "line"), q = deskripsi. **Penyimpangan**: unit = unit fungsi tree-sitter kita, bukan chunk regex resmi, supaya BM25 dan LM menilai unit yang sama. `<|endoftext|>` dibuang dari teks unit sebelum dinilai (seperti `main.py:321-323`). Model penilai Qwen2.5-Coder-1.5B-Instruct (sama dengan `longcodezip_1.5b`). Unit utuh diisi serakah menurut skor, dirender dalam urutan asli. | Rumus dan model dari kode resmi; tidak ada parameter baru. | dipakai |
+| H2 | Skor LM dihitung sekali per tugas oleh tahap compress (`--strategy lm_rank`, cache tanpa anggaran) dan dipakai bersama oleh semua anggaran dan semua varian `hlcs`. Sidik jari unit (`units_digest`) dicek agar kedua venv memecah jendela dengan sama. Biaya dicatat di kolom compress (token LM penilai, detik). | Satu pra-hitung untuk semua varian. | dipakai |
+| H3 | `hlcs` mode `union`: round robin berbobot atas peringkat BM25+ (`rag_fn_bm25_plus.rank_functions`) dan peringkat LM, `ratio` = [leksikal, LM] per giliran, default [1, 1]; duplikat dilewati; daftar dengan rasio 0 tetap mengisi sisa. Mode `intersection`: urut menurut max(peringkat leksikal, peringkat LM), lalu jumlah keduanya, lalu posisi. | Tanpa parameter yang disetel; rasio 3:1 dan 1:3 hanya ablasi. | dipakai |
+| H4 | `rag_fn_bm25_ablation`: modul terpisah dengan `functions_only` dan `stopwords` (default keduanya true = identik `rag_fn_bm25_plus`; keduanya false = identik `rag_fn_bm25`, dibuktikan tes). | Identitas run `rag_fn_bm25(_plus)` yang sudah selesai di lab tidak berubah. | dipakai |
+| H5 | `python lab.py retention`: kontek dry-run (tanpa model penjawab) untuk grup `retention_check = true`, ringkasan split dev di `reports/<tanggal>_retention_dev/`. | Cek kelayakan di dev sebelum run penuh. | dipakai |

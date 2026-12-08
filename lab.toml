@@ -6,7 +6,7 @@
 # true  = PRELIMINARY: uji coba 30 tugas per konfigurasi, hasil ke results/preliminary.
 #         Hanya untuk mengecek semuanya jalan. BUKAN hasil tesis.
 # false = RUN UTAMA: hasil tesis, ke results/ctx.
-preliminary = true
+preliminary = false
 
 # Model penjawab (nama di Ollama). DeepSeek ditahan dulu: prompt penuhnya terpotong di Ollama.
 models = [
@@ -40,7 +40,7 @@ strategies = [
 
 [groups.tambahan]              # indikasi awal untuk strategi lain
 on = true
-tasks = 120
+tasks = "all"
 budgets = [2048]
 strategies = [
   # baseline
@@ -49,7 +49,8 @@ strategies = [
   "random_line", "random_token",
   # "llmlingua",                # dilewati: tidak muat di GPU, di CPU lambat (DECISIONS V5)
   # usulan
-  "S1_equal_weights", "S1_skeleton", "S2_doc", "X1_sum",
+  "S1_equal_weights", "S1_skeleton", "S2_doc",
+  # "X1_sum",
   "S4_margin", "S4_units", "S4_llm", "S5_s1", "S5_s3", "S6", "S7",
   "S8_pointer",                # jalur terpisah "dibantu alat"
 ]
@@ -61,4 +62,23 @@ budgets = [1024, 4096]
 strategies = [
   "rag_fn_bm25", "rag_fn_bm25_plus", "rag_fn_unixcoder", "longcodezip_1.5b",
   "S1", "S2", "S3",
+]
+
+[groups.hlcs_dev]              # cek retensi di split dev, tanpa model penjawab: python lab.py retention
+on = false                     # tidak ikut `python lab.py run`
+retention_check = true
+tasks = "all"
+budgets = [1024, 2048, 4096]
+strategies = [
+  "rag_fn_bm25_plus", "LM_only",
+  "HLCS", "HLCS_intersection", "HLCS_3_1", "HLCS_1_3",
+]
+
+[groups.hlcs]                  # run utama usulan v2 (docs/pribadi/USULAN.md); nyalakan setelah cek dev
+on = false
+tasks = "all"
+budgets = [2048]
+strategies = [
+  "LM_only", "HLCS", "HLCS_intersection", "HLCS_3_1", "HLCS_1_3",
+  "B5_no_stopwords", "B5_all_chunks",
 ]
