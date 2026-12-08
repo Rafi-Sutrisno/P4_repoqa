@@ -4,7 +4,8 @@
     python lab.py check    is Ollama set up correctly? (scripts/lab_check.py)
     python lab.py plan     show what `run` would do, without running anything
     python lab.py run      run everything that is switched on in lab.toml
-    python lab.py report   summary table (preliminary) or reports/<date>_lab/ (main runs)
+    python lab.py report   summary table (preliminary) or reports/<date>_lab/ (main runs,
+                           with per-task paired tests and overlap groups)
 
 Every run is resumable: running `python lab.py run` again skips finished runs and continues
 unfinished ones; nothing is overwritten. A failing run is recorded and the next one starts.
@@ -227,6 +228,9 @@ def cmd_report(cfg: dict) -> None:
                      "--by-language", "--out", f"{out}/{name}"])  # fmt: skip
         if code:
             sys.exit(code)
+    code = call([py, "-m", "repoqa_ctx.analyze", "results/ctx", "--out", out])
+    if code:
+        sys.exit(code)
     checks = sorted(glob.glob(os.path.join(ROOT, "results", "lab_check", "*.json")))
     if checks:
         shutil.copy(checks[-1], os.path.join(ROOT, out, "lab_check.json"))
