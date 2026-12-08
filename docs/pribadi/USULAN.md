@@ -206,13 +206,39 @@ Aturan umum:
 |---|---|---|---|
 | 1 | laptop | penilai LM per unit (`lm_rank`, tahap compress) | selesai (commit `1ea75a8`, DECISIONS H1–H5) |
 | 2 | laptop | strategi `hlcs` (union, intersection, rasio) + ablasi BM25+ + tes | selesai (58 tes lulus; penilai LM asli dites di CPU) |
-| 3 | lab | `python lab.py retention`: pra-hitung skor LM 600 tugas + retensi dev | menunggu |
-| 4 | laptop | baca retensi dev → putuskan lanjut atau tidak (go/no-go) | menunggu |
+| 3 | lab | `python lab.py retention`: pra-hitung skor LM 600 tugas + retensi dev | selesai ([reports/2026-12-08_retention_dev](../../reports/2026-12-08_retention_dev/summary.md)) |
+| 4 | laptop | baca retensi dev → putuskan lanjut atau tidak (go/no-go) | selesai: **lanjut**, tapi tipis (lihat di bawah) |
 | 5 | lab | nyalakan grup `hlcs` → `python lab.py run` → `python lab.py report` | menunggu |
 
 **Go/no-go di langkah 4** (ditetapkan sebelum melihat hasil): lanjut ke run penuh kalau retensi dev
 HLCS (union 1:1) di anggaran 2048 **≥ retensi BM25+** (dev 88,3%). Kalau lebih rendah, lihat dulu
 varian rasio dan intersection; kalau semua lebih rendah, kembali ke pilihan lain.
+
+**Hasil retensi dev (2026-12-08, 60 tugas, % needle utuh di konteks):**
+
+| Strategi | 1024 | 2048 | 4096 | rata-rata |
+|---|---|---|---|---|
+| BM25+ (B5) | 85,0 | 88,3 | 91,7 | 88,3 |
+| LM saja | 85,0 | **90,0** | **96,7** | **90,6** |
+| HLCS union 1:1 | 83,3 | 88,3 | 95,0 | 88,9 |
+| HLCS 3:1 (leksikal lebih banyak) | 81,7 | 90,0 | 93,3 | 88,3 |
+| HLCS 1:3 (LM lebih banyak) | 83,3 | 88,3 | 96,7 | 89,4 |
+| HLCS intersection | 85,0 | 86,7 | 90,0 | 87,2 |
+
+Biaya penilai LM: rata-rata 14.568 token per tugas lewat model 1.5B, 4,65 detik per tugas di GPU lab.
+
+Bacaan:
+
+- Aturan go terpenuhi secara formal (88,3 ≥ 88,3), jadi run penuh dijalankan. HLCS 1:1 tetap varian
+  utama; tidak diganti ke varian lain karena selisih antar varian hanya 1–2 tugas (1 tugas = 1,7 poin).
+- **Union belum menambah apa-apa di 2048:** per bahasa, HLCS sama persis dengan BM25+. Needle yang
+  hanya ditemukan LM (java, python) tidak kebagian tempat dalam jatah bersama.
+- **LM saja ternyata terbaik di retensi dev**, terutama di 4096. Ini temuan penting: kalau di test juga
+  begitu, ceritanya bergeser dari "gabungan" ke "penilai LM pada unit AST".
+- Retensi belum sama dengan pass@1. BM25+ di test lulus 42 tugas yang gagal di full karena konteksnya
+  bersih dari pengecoh; itu baru terlihat di run penuh.
+- Keanehan: BM25+ python turun dari 90% (2048) ke 70% (4096). Pengisian rakus tidak monoton: di 4096
+  fungsi besar berperingkat atas mulai muat dan menghabiskan jatah. Dicek kalau berpengaruh ke test.
 
 ---
 

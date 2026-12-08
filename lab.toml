@@ -75,10 +75,16 @@ strategies = [
 ]
 
 [groups.hlcs]                  # run utama usulan v2 (docs/pribadi/USULAN.md); nyalakan setelah cek dev
-on = false
+on = true                       # dev retention 2026-12-08: HLCS 88.3% = BM25+ 88.3% -> go (rule in USULAN.md)
 tasks = "all"
 budgets = [2048]
 strategies = [
   "LM_only", "HLCS", "HLCS_intersection", "HLCS_3_1", "HLCS_1_3",
   "B5_no_stopwords", "B5_all_chunks",
 ]
+
+[groups.hlcs_budgets]          # optional budget curve (B5 and LongCodeZip already have 1024/4096)
+on = false
+tasks = "all"
+budgets = [1024, 4096]
+strategies = ["LM_only", "HLCS"]
