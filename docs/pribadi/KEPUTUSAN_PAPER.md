@@ -31,6 +31,7 @@ Tidak di semua dataset: S5 dan S12 (tidak di RepoBench-P), S14 dan S18 (tidak di
 - Tabel hasil per dataset: `reports/`
 - Teknik dan sisi NLP setiap usulan: `docs/ROADMAP.md` bagian 5 dan `docs/KATALOG_METODE.md`
 - Contoh abstrak per usulan (angka karangan): [CONTOH_ABSTRAK.md](CONTOH_ABSTRAK.md)
+- **Acuan usulan metode yang sedang dikejar: [USULAN.md](USULAN.md)**
 - Bentuk tabel hasil yang enak dibaca: tabel utama (semua metode × dataset), ringkasan
   menang/seri/kalah terhadap baseline terbaik, dan skor per tingkat tumpang-tindih kata.
 
@@ -41,6 +42,9 @@ Tidak di semua dataset: S5 dan S12 (tidak di RepoBench-P), S14 dan S18 (tidak di
 Dasar: [reports/2026-12-08_lab/RINGKASAN.md](../../reports/2026-12-08_lab/RINGKASAN.md). S1 kalah dari
 B5 karena RRF atas bidang yang lemah; B5 hampir menyamai full. Patokan tingkat klaim: paper TS-HEFS
 (IASC 2026) dan QMQL (IJAIN 2026).
+
+> **Diganti 2026-12-08:** ESCALATE tidak didukung data dev. Acuan usulan sekarang ada di
+> [USULAN.md](USULAN.md) (v2, HLCS). Bagian di bawah disimpan sebagai riwayat.
 
 **Usulan utama: ESCALATE** = A + A' + B + C.
 

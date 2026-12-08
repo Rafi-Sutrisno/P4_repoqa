@@ -1,0 +1,153 @@
+# Acuan usulan metode (catatan pribadi)
+
+Dokumen ini satu-satunya acuan untuk **usulan metode**. Setiap kali metodenya berubah, dokumen ini
+diperbarui dan alasannya dicatat di bagian Riwayat. Keputusan paper lain ada di
+[KEPUTUSAN_PAPER.md](KEPUTUSAN_PAPER.md).
+
+**Status:** v2, **draf, menunggu persetujuanmu**. v1 (ESCALATE) ditinggalkan; lihat Riwayat.
+
+**Nama kerja:** *Hybrid Lexical–LM Context Selection* (HLCS). Nama akhir untuk paper kamu yang pilih.
+Di paper semua komponen disebut dengan nama umum. "LongCodeZip" hanya disebut sebagai **asal** teknik
+skor LM dan sebagai **pesaing**, bukan sebagai bagian nama metode.
+
+---
+
+## 1. Ide dalam tiga kalimat
+
+Untuk memilih bagian kode yang relevan dengan kueri dalam anggaran token tetap, metode ini memakai dua
+keluarga penilai yang saling melengkapi: **penilai leksikal** (kecocokan kata) dan **penilai LM**
+(seberapa banyak sebuah potongan kode membantu model bahasa kecil "memahami" kueri). Masing-masing
+membuat peringkatnya sendiri atas unit yang sama, lalu kedua peringkat digabung dengan **union
+bergiliran** sampai anggaran penuh. Penilai leksikal unggul saat kata-kata kueri dan kode cocok;
+penilai LM unggul saat tidak cocok.
+
+## 2. Analogi dengan paper patokan (TS-HEFS)
+
+| TS-HEFS | HLCS |
+|---|---|
+| Objek yang dipilih: fitur | Objek yang dipilih: unit kode (fungsi, potongan, file) |
+| Keluarga 1: filter (Chi-square, ANOVA, MI) | Keluarga 1: **leksikal** (BM25) |
+| Keluarga 2: embedded (Lasso, LR, RF) | Keluarga 2: **LM** (penurunan perplexity bersyarat) |
+| Top-k per keluarga | Peringkat per keluarga |
+| Union kedua himpunan | Union bergiliran sampai anggaran penuh |
+| Ablasi: filter saja, embedded saja, intersection, union | Ablasi: leksikal saja, LM saja, intersection, union (+ variasi pembagian) |
+| Uji: union vs intersection (t-test terkoreksi) | Uji: union vs masing-masing keluarga (McNemar + Holm) |
+| Sudut evaluasi: tanpa fitur IP | Sudut evaluasi: per tingkat tumpang-tindih kata |
+
+## 3. Alur umum
+
+```
+masukan: kueri q, kode panjang W, anggaran B token
+
+1. Unitisasi      W → unit u1..un  (parser AST; jenis unit tergantung dataset)
+2. Penilai leksikal  sL(u) = BM25(q, u)       → peringkat RL
+3. Penilai LM        sM(u) = PPL(q) − PPL(q | u)  → peringkat RM
+4. Union bergiliran  ambil RL#1, RM#1, RL#2, RM#2, ... (lewati yang sudah terambil)
+                     selama unit utuh masih muat dalam B
+5. Render           unit terpilih dalam urutan asli + header path + penanda "..."
+6. Tugas hilir      prompt asli dataset + konteks ini → model penjawab → metrik resmi
+```
+
+## 4. Teknik per komponen (nama umum, asal, dan pemakaian di kita)
+
+| No | Teknik | Penjelasan umum | Asal | Di kita |
+|---|---|---|---|---|
+| 1 | Unitisasi AST | kode diurai jadi pohon sintaks; batas unit tepat | tree-sitter | unit fungsi + pemulihan parse untuk jendela terpotong (DECISIONS P1) |
+| 2 | Tokenisasi sadar identifier | `parseConfigFile` → parse, config, file | praktik IR untuk kode | huruf kecil, token ≥ 2 karakter |
+| 3 | Penghapusan stopword | buang kata fungsi | Lucene (33 kata) | TODO: cocokkan daftar dengan sumber Lucene (DECISIONS P3) |
+| 4 | **Penilai leksikal: BM25** | IDF + saturasi frekuensi (k1) + normalisasi panjang (b) | Robertson & Zaragoza, 2009 | k1 = 1,5, b = 0,75 (standar, tidak disetel); IDF dihitung dalam satu jendela |
+| 5 | **Penilai LM: penurunan perplexity bersyarat** | skor unit = PPL(q) − PPL(q \| u): seberapa besar unit itu menurunkan "kebingungan" LM kecil terhadap kueri (perkiraan *mutual information*) | LongLLMLingua (perplexity bersyarat kueri) dan LongCodeZip (skor AMI untuk potongan kode) | rumus sama dengan kode resmi LongCodeZip (DECISIONS T7): u + `"\n\n"` + q; LM = Qwen2.5-Coder-1.5B-Instruct (sama dengan pesaing LongCodeZip di run kita) |
+| 6 | **Union bergiliran** | gabungan dua peringkat dengan mengambil bergantian; tanpa bobot | union seperti TS-HEFS; pengambilan bergiliran = interleaving di IR | tanpa parameter; unit diambil utuh |
+| 7 | Pengisian anggaran | unit utuh selama muat (tokenizer CodeLlama) | knapsack serakah | sama dengan semua strategi kita |
+| 8 | Render urutan asli | unit terpilih tetap dalam urutan file | praktik umum (LongCodeZip `reorder_context="original"`) | header path + `...` untuk bagian yang dilewati |
+
+**Biaya:** penilai LM membaca semua unit sekali (sekitar sebesar jendela, ±15–25K token di LM 1,5B),
+sama seperti LongCodeZip. Penilai leksikal hampir gratis. Jumlah token yang dikirim ke model penjawab
+tetap ≤ B. Klaim biaya: **token ke model penjawab ~7 kali lebih sedikit dari full**; biaya LM kecil
+dilaporkan terpisah (seperti kolom `compress` untuk LongCodeZip).
+
+## 5. Hyperparameter
+
+| Parameter | Nilai | Cara menentukan |
+|---|---|---|
+| k1, b BM25 | 1,5 / 0,75 | standar, tidak disetel |
+| stopword | Lucene 33 kata | standar |
+| LM penilai | Qwen2.5-Coder-1.5B-Instruct | sama dengan pesaing LongCodeZip (adil) |
+| Rumus skor LM | PPL(q) − PPL(q \| u) | dari kode resmi, tidak diubah |
+| Cara union | bergiliran 1:1 | tanpa parameter (pilihan utama) |
+| Variasi pembagian (ablasi) | rasio leksikal:LM 3:1, 1:1, 1:3 | dilaporkan sebagai ablasi; **tidak** disetel di test |
+
+## 6. Contoh di RepoQA (tugas dev nyata)
+
+- **Kata cocok** (Java `jib`, deskripsi menyebut *platform, manifest, base image*): BM25 sudah benar di
+  peringkat 1. Union mengambil BM25#1 (jarum), lalu LM#1, BM25#2, ... Jarum masuk.
+- **Kata tidak cocok** (fungsi kecil seperti `setConfig`, 20 token, deskripsi panjang): BM25 menaruh
+  jarum di peringkat 42 karena fungsi besar lain memuat lebih banyak kata deskripsi. Penilai LM menilai
+  dari "seberapa membantu" unit itu terhadap deskripsi, sehingga fungsi kecil yang tepat bisa naik.
+  Di dev, LongCodeZip (penilai sejenis) menyelamatkan 8 dari 9 kegagalan BM25.
+
+## 7. Gambaran di multi-dataset
+
+Kerangka (langkah 1–8) tetap. Yang berubah per dataset hanya **unit**, **kueri**, dan **metrik**.
+
+| Dataset | Kueri q | Unit u | Skor LM | Metrik | Pesaing khusus |
+|---|---|---|---|---|---|
+| RepoQA SNF | deskripsi bahasa alami | fungsi dalam jendela 16K | PPL(deskripsi) − PPL(deskripsi \| fungsi) | pass@1 (BLEU ≥ 0,8) | LongCodeZip |
+| RepoBench-P | prefix kode (baris terakhir file saat ini) | potongan/fungsi lintas file | PPL(prefix) − PPL(prefix \| potongan): seberapa potongan membantu menebak kode | EM/ES | RepoCoder |
+| LCA bug localization | teks issue | file → dipecah per fungsi; skor file = skor fungsi tertinggi | PPL(issue) − PPL(issue \| fungsi) | recall@k (tanpa model penjawab) | BM25, embedding |
+| LongCodeU | pertanyaan | fungsi | PPL(pertanyaan) − PPL(pertanyaan \| fungsi) | metrik resmi | LongCodeZip |
+
+Detail format setiap dataset dipastikan di tahap cek dataset (D1). Hipotesis yang diuji di setiap
+dataset: union ≥ masing-masing keluarga, dan keuntungan terbesar ada di tugas dengan tumpang-tindih
+kata rendah.
+
+## 8. Susunan eksperimen paper
+
+- **Baseline (acuan):** full, no_context, random_line, random_token, BM25 polos, BM25 jendela geser,
+  LLMLingua-2.
+- **Pesaing (dijalankan ulang, pengaturan sama):** LongCodeZip, LongLLMLingua, RAG UniXcoder (versi
+  paper), BM25+ per fungsi.
+- **Usulan:** HLCS (union bergiliran).
+- **Ablasi:** leksikal saja (= BM25+), LM saja, intersection (unit yang ada di kedua peringkat teratas
+  dulu), union bergiliran, variasi rasio 3:1 / 1:3.
+- **Analisis:** McNemar + Holm; skor per kelompok tumpang-tindih kata; biaya (token penjawab, token dan
+  detik LM penilai); angka paper LongCodeZip sebagai perbandingan salinan; tabel limitation.
+
+**Aturan keputusan** (ditetapkan sebelum melihat hasil HLCS):
+
+| HLCS vs BM25+ dan vs LM saja (McNemar) | Arah paper |
+|---|---|
+| lebih baik signifikan dari keduanya (keseluruhan atau kelompok rendah) | HLCS sebagai usulan |
+| setara salah satu, lebih baik dari yang lain | HLCS tetap usulan dengan klaim "menggabungkan kelebihan keduanya" bila per kelompok terlihat jelas; kalau tidak, jalur cadangan |
+| lebih buruk dari BM25+ | jalur cadangan: pipeline BM25+ sebagai usulan + temuan empiris |
+
+## 9. Risiko
+
+1. **Anggaran dibagi dua.** Batas atas gabungan (91,9%) dihitung dengan masing-masing 2048 token. Dalam
+   2048 token bersama, hasilnya bisa jauh lebih rendah. Ini yang pertama diukur di dev.
+2. **Biaya LM** sama dengan LongCodeZip, jadi klaimnya bukan "lebih murah dari LongCodeZip", melainkan
+   "lebih akurat pada biaya yang sama" dan "jauh lebih murah dari full".
+3. **Implementasi penilai LM sendiri** (bukan memanggil LongCodeZip utuh) supaya kedua keluarga menilai
+   unit yang sama. Rumus dan model mengikuti kode resmi; perbedaannya hanya pada unitisasi (AST kita vs
+   regex LongCodeZip). Perbedaan ini dicatat di DECISIONS saat implementasi.
+4. **Dev kecil** (60 tugas, 9 kegagalan BM25+). Karena itu union dibuat tanpa parameter; rasio hanya
+   ablasi.
+
+## 10. Rencana kerja sampai run lab
+
+| Langkah | Di mana | Isi |
+|---|---|---|
+| 1 | laptop | penilai LM per unit sebagai tahap pra-hitung (venv kompresi, GPU di lab), hasil per tugas disimpan di cache `results/` |
+| 2 | laptop | strategi `hlcs` (union bergiliran, intersection, rasio) yang membaca cache skor LM + tes dengan skor palsu |
+| 3 | lab | pra-hitung skor LM untuk 600 tugas (perkiraan ±1 jam, sebanding tahap kompresi LongCodeZip) |
+| 4 | lab | cek retensi di dev (tanpa model penjawab, cepat) → kirim ke laptop |
+| 5 | lab | run penuh: HLCS + ablasi di anggaran 2048, lalu `python lab.py report` dan `analyze` |
+
+---
+
+## Riwayat perubahan
+
+| Versi | Tanggal | Metode | Alasan berubah |
+|---|---|---|---|
+| v1 | 2026-12-08 | **ESCALATE**: BM25+ untuk semua tugas; gerbang margin skor; HyDE hanya saat ragu | — |
+| v2 | 2026-12-08 | **HLCS**: union bergiliran penilai leksikal (BM25) dan penilai LM (perplexity bersyarat) | Cek dev ([reports/escalate_gate_dev.md](../../reports/escalate_gate_dev.md)): kegagalan BM25+ adalah kesalahan yang **yakin** (margin justru lebih besar), jadi gerbang margin menurunkan skor di setiap ambang; HyDE hanya menyelamatkan 2 dari 9 kegagalan, penilai LM (LongCodeZip) 8 dari 9. Di test, BM25+ unggul di tumpang-tindih tinggi, LongCodeZip di tumpang-tindih rendah. |
