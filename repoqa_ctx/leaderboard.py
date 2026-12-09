@@ -361,7 +361,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("root", nargs="?", default=os.path.join("results", "ctx"))
     p.add_argument("--out", required=True, help="report folder, e.g. reports/<date>_interim")
-    p.add_argument("--split", choices=["test", "dev", "all"], default="test")
+    p.add_argument("--split", choices=["test", "dev", "all"], default="all")
     p.add_argument("--all", action="store_true", help="also include runs outside the line-up")
     args = p.parse_args()
     text = build_report(args.root, args.split, args.all)
