@@ -157,10 +157,27 @@ class LongCodeZipRankOnly:
         self.cc = compressor_cls(model_name, device_map=device, model_config=config)
 
     @staticmethod
-    def _render(chunks: List[str], selected, language: str) -> str:
+    def _render(chunks: List[str], selected, language: str, collapse: bool = False) -> str:
         # Same rendering as the official rank-only path (code_compressor.py:1259-1280).
+        # collapse=True (our fallback, see compress): one marker per run of dropped chunks.
         marker = "#" if language.lower() in ["python", "typescript", "rust"] else "//"
-        return "\n\n".join(c if i in selected else f"{marker} ... " for i, c in enumerate(chunks))
+        parts = []
+        for i, c in enumerate(chunks):
+            if i in selected:
+                parts.append(c)
+            elif not (collapse and parts and parts[-1] == f"{marker} ... "):
+                parts.append(f"{marker} ... ")
+        return "\n\n".join(parts)
+
+    @classmethod
+    def _fit(cls, chunks, selected, order, language, budget, collapse):
+        """Drop the lowest-ranked selected chunks until the rendering fits B (CodeLlama)."""
+        selected = list(selected)
+        context = cls._render(chunks, set(selected), language, collapse)
+        while count_tokens(context) > budget and selected:
+            selected.remove(max(selected, key=order.index))
+            context = cls._render(chunks, set(selected), language, collapse)
+        return context, selected
 
     def compress(self, task: Dict, budget: int, params: Dict):
         code = task["code_context"].replace("<|endoftext|>", "")  # main.py:321-323
@@ -190,18 +207,22 @@ class LongCodeZipRankOnly:
         # DEVIATION: the official selection may exceed the budget (+100 slack and one chunk
         # of overshoot, code_compressor.py:1138-1153) and counts the compressor's tokens. We
         # drop the lowest-ranked selected chunks until the context fits B (CodeLlama).
-        dropped = 0
-        while count_tokens(context) > budget and selected:
-            worst = max(selected, key=order.index)
-            selected.remove(worst)
-            dropped += 1
-            context = self._render(chunks, set(selected), lang)
+        official_selected = selected
+        context, selected = self._fit(chunks, selected, order, lang, budget, collapse=False)
+        # DEVIATION (fallback, only when the official rendering cannot fit at all): with many
+        # small chunks the "... " markers alone exceed B even with no chunk kept. Then one
+        # marker per run of dropped chunks, and the same lowest-rank dropping.
+        collapsed = count_tokens(context) > budget
+        if collapsed:
+            context, selected = self._fit(chunks, official_selected, order, lang, budget, True)
+        dropped = len(official_selected) - len(selected)
         used = sum(self.cc.get_token_length(c + "\n\n" + query) for c in chunks)
         used += self.cc.get_token_length(query)
         meta = {
             "n_chunks": len(chunks),
             "n_selected": len(selected),
             "dropped_for_budget": dropped,
+            "collapsed_markers": collapsed,
             "matches_official_render": matches_official,
             "all_fit_workaround": all_fit,
         }

@@ -11,6 +11,7 @@ from repoqa_ctx import tasks as T
 from repoqa_ctx.compress.methods import OFFICIAL_COMMIT, make_compressor, resolve_device
 from repoqa_ctx.strategies import get_strategy
 from repoqa_ctx.strategies.base import merge_params
+from repoqa_ctx.tokens import count_tokens
 
 COMPRESS_STRATEGIES = (
     "rag_fn_unixcoder",
@@ -48,6 +49,13 @@ def run_compress(args) -> str:
     dataset = T.load_dataset(args.dataset_path)
     tasks = T.build_tasks(dataset, args.code_context_size, args.languages, args.limit)
     done = compress_cache.load(args.strategy, params, args.budget)
+    if args.budget is not None:
+        # Entries over B (written before a fix) are compressed again; the cache is append-only
+        # and the last line of a uid wins (compress_cache.load).
+        over = {u for u, e in done.items() if count_tokens(e["code_context"]) > args.budget}
+        if over:
+            print(f"{len(over)} cached contexts exceed B={args.budget}; compressing them again")
+            done = {u: e for u, e in done.items() if u not in over}
     todo = [t for t in tasks if t["uid"] not in done]
     path = compress_cache.cache_path(args.strategy, params, args.budget)
     print(f"{args.strategy} B={args.budget}: {len(tasks)} tasks, {len(todo)} to compress -> {path}")
