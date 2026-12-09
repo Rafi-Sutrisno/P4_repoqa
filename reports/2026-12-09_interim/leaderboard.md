@@ -10,31 +10,31 @@ Peran: proposal = usulan, ablation = ablasi, competitor = pesaing, baseline = ac
 
 ### Peringkat utama (pass@1, BLEU ≥ 0,8)
 
-| # | run | peran | pass@1 | Δ vs B5 | p vs B5 (Holm) | Δ vs full | p vs full (Holm) | token input | retensi |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | LM_only@2048 | ablation | 88.5 | +5.4 | 0.00159* | +3.9 | 0.176 | 2208 | 97.0 |
-| 2 | HLCS_3_1@2048 | ablation | 88.3 | +5.2 | 0.000136* | +3.7 | 0.206 | 2215 | 95.6 |
-| 3 | HLCS_intersection@2048 | ablation | 88.1 | +5.0 | 0.00139* | +3.5 | 0.206 | 2213 | 95.7 |
-| 4 | HLCS@2048 | proposal | 88.0 | +4.8 | 0.00125* | +3.3 | 0.252 | 2215 | 96.7 |
-| 5 | HLCS_1_3@2048 | ablation | 87.8 | +4.6 | 0.00235* | +3.1 | 0.256 | 2212 | 97.0 |
-| 6 | full | baseline | 84.6 | +1.5 | 0.987 | - | - | 15374 | 100.0 |
-| 7 | rag_fn_bm25_plus@2048 | competitor | 83.1 | - | - | -1.5 | 0.466 | 2216 | 90.0 |
-| 8 | longcodezip_0.5b@2048 | competitor | 81.1 | -2.0 | 0.987 | -3.5 | 0.256 | 2004 | 82.6 |
-| 8 | longcodezip_1.5b@2048 | competitor | 81.1 | -2.0 | 0.987 | -3.5 | 0.256 | 1972 | 85.6 |
-| 10 | B5_all_chunks@2048 | ablation | 79.8 | -3.3 | 0.142 | -4.8 | 0.0859 | 2261 | 86.3 |
-| 11 | B5_no_stopwords@2048 | ablation | 71.5 | -11.7 | 1.29e-11* | -13.1 | 9.31e-09* | 2220 | 77.6 |
-| 12 | rag_sw_bm25_256@2048 | baseline | 64.6 | -18.5 | 1.95e-15* | -20.0 | 6.03e-17* | 2177 | 66.5 |
-| 13 | rag_sw_bm25_512@2048 | baseline | 62.2 | -20.9 | 9.53e-19* | -22.4 | 4.64e-20* | 2052 | 65.2 |
-| 14 | longllmlingua@2048 | competitor | 61.5 | -21.7 | 1.84e-15* | -23.1 | 3.21e-21* | 2161 | 8.5 |
-| 15 | rag_fn_bm25@2048 | baseline | 60.2 | -23.0 | 9.82e-25* | -24.4 | 4.31e-24* | 2265 | 63.9 |
-| 16 | rag_sw_unixcoder@2048 | competitor | 56.9 | -26.3 | 5.78e-24* | -27.8 | 8.68e-26* | 2248 | 45.9 |
-| 17 | rag_paper_unixcoder | competitor | 47.4 | -35.7 | 2.81e-39* | -37.2 | 2.52e-42* | 1315 | 38.1 |
-| 18 | rag_fn_unixcoder@2048 | competitor | 45.7 | -37.4 | 1.18e-38* | -38.9 | 9.51e-43* | 2233 | 45.2 |
-| 19 | random_line@2048 | baseline | 4.1 | -79.1 | 2.2e-122* | -80.6 | 9.06e-125* | 2217 | 0.6 |
-| 20 | llmlingua2_no_newline@2048 | baseline | 1.7 | -81.5 | 1.48e-129* | -83.0 | 5.89e-132* | 2139 | 0.2 |
-| 21 | llmlingua2@2048 | baseline | 0.9 | -82.2 | 8.81e-133* | -83.7 | 3.91e-133* | 2201 | 0.0 |
-| 22 | random_token@2048 | baseline | 0.2 | -83.0 | 5.78e-134* | -84.4 | 2.26e-136* | 2242 | 0.0 |
-| 23 | no_context | baseline | 0.0 | -83.1 | 3.03e-134* | -84.6 | 1.18e-136* | 237 | 0.0 |
+| # | run | peran | pass@1 | Δ vs B5 | p vs B5 (Holm) | Δ vs full | p vs full (Holm) | Δ vs HLCS | p vs HLCS (Holm) | token input | retensi |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | LM_only@2048 | ablation | 88.5 | +5.4 | 0.00159* | +3.9 | 0.176 | +0.6 | 1 | 2208 | 97.0 |
+| 2 | HLCS_3_1@2048 | ablation | 88.3 | +5.2 | 0.000136* | +3.7 | 0.206 | +0.4 | 1 | 2215 | 95.6 |
+| 3 | HLCS_intersection@2048 | ablation | 88.1 | +5.0 | 0.00139* | +3.5 | 0.206 | +0.2 | 1 | 2213 | 95.7 |
+| 4 | HLCS@2048 | proposal | 88.0 | +4.8 | 0.00125* | +3.3 | 0.252 | - | - | 2215 | 96.7 |
+| 5 | HLCS_1_3@2048 | ablation | 87.8 | +4.6 | 0.00235* | +3.1 | 0.256 | -0.2 | 1 | 2212 | 97.0 |
+| 6 | full | baseline | 84.6 | +1.5 | 0.987 | - | - | -3.3 | 0.252 | 15374 | 100.0 |
+| 7 | rag_fn_bm25_plus@2048 | competitor | 83.1 | - | - | -1.5 | 0.466 | -4.8 | 0.00109* | 2216 | 90.0 |
+| 8 | longcodezip_0.5b@2048 | competitor | 81.1 | -2.0 | 0.987 | -3.5 | 0.256 | -6.9 | 0.00153* | 2004 | 82.6 |
+| 8 | longcodezip_1.5b@2048 | competitor | 81.1 | -2.0 | 0.987 | -3.5 | 0.256 | -6.9 | 0.000879* | 1972 | 85.6 |
+| 10 | B5_all_chunks@2048 | ablation | 79.8 | -3.3 | 0.142 | -4.8 | 0.0859 | -8.1 | 4.44e-05* | 2261 | 86.3 |
+| 11 | B5_no_stopwords@2048 | ablation | 71.5 | -11.7 | 1.29e-11* | -13.1 | 9.31e-09* | -16.5 | 2.69e-17* | 2220 | 77.6 |
+| 12 | rag_sw_bm25_256@2048 | baseline | 64.6 | -18.5 | 1.95e-15* | -20.0 | 6.03e-17* | -23.3 | 5.86e-25* | 2177 | 66.5 |
+| 13 | rag_sw_bm25_512@2048 | baseline | 62.2 | -20.9 | 9.53e-19* | -22.4 | 4.64e-20* | -25.7 | 3.38e-28* | 2052 | 65.2 |
+| 14 | longllmlingua@2048 | competitor | 61.5 | -21.7 | 1.84e-15* | -23.1 | 3.21e-21* | -26.5 | 1.77e-26* | 2161 | 8.5 |
+| 15 | rag_fn_bm25@2048 | baseline | 60.2 | -23.0 | 9.82e-25* | -24.4 | 4.31e-24* | -27.8 | 5.29e-31* | 2265 | 63.9 |
+| 16 | rag_sw_unixcoder@2048 | competitor | 56.9 | -26.3 | 5.78e-24* | -27.8 | 8.68e-26* | -31.1 | 1.12e-35* | 2248 | 45.9 |
+| 17 | rag_paper_unixcoder | competitor | 47.4 | -35.7 | 2.81e-39* | -37.2 | 2.52e-42* | -40.6 | 7.98e-52* | 1315 | 38.1 |
+| 18 | rag_fn_unixcoder@2048 | competitor | 45.7 | -37.4 | 1.18e-38* | -38.9 | 9.51e-43* | -42.2 | 2.55e-52* | 2233 | 45.2 |
+| 19 | random_line@2048 | baseline | 4.1 | -79.1 | 2.2e-122* | -80.6 | 9.06e-125* | -83.9 | 1.76e-133* | 2217 | 0.6 |
+| 20 | llmlingua2_no_newline@2048 | baseline | 1.7 | -81.5 | 1.48e-129* | -83.0 | 5.89e-132* | -86.3 | 2.34e-137* | 2139 | 0.2 |
+| 21 | llmlingua2@2048 | baseline | 0.9 | -82.2 | 8.81e-133* | -83.7 | 3.91e-133* | -87.0 | 1.31e-140* | 2201 | 0.0 |
+| 22 | random_token@2048 | baseline | 0.2 | -83.0 | 5.78e-134* | -84.4 | 2.26e-136* | -87.8 | 8.61e-142* | 2242 | 0.0 |
+| 23 | no_context | baseline | 0.0 | -83.1 | 3.03e-134* | -84.6 | 1.18e-136* | -88.0 | 4.51e-142* | 237 | 0.0 |
 
 `*` = p (Holm) < 0,05. Δ dalam poin persen.
 
@@ -190,12 +190,12 @@ Token kompresor/penilai memakai tokenizer model kompresor itu sendiri (dicatat t
 
 ### Peringkat utama (pass@1, BLEU ≥ 0,8)
 
-| # | run | peran | pass@1 | Δ vs B5 | p vs B5 (Holm) | Δ vs full | p vs full (Holm) | token input | retensi |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | full | baseline | 84.6 | +7.6 | 0.000215* | - | - | 15374 | 100.0 |
-| 2 | rag_fn_bm25_plus@1024 | competitor | 77.0 | - | - | -7.6 | 0.000215* | 1230 | 83.5 |
-| 3 | rag_paper_unixcoder | competitor | 47.4 | -29.6 | 1.06e-28* | -37.2 | 3.14e-43* | 1315 | 38.1 |
-| 4 | no_context | baseline | 0.0 | -77.0 | 3.55e-125* | -84.6 | 1.61e-137* | 237 | 0.0 |
+| # | run | peran | pass@1 | Δ vs B5 | p vs B5 (Holm) | Δ vs full | p vs full (Holm) | Δ vs HLCS | p vs HLCS (Holm) | token input | retensi |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | full | baseline | 84.6 | +7.6 | 0.000215* | - | - | - | - | 15374 | 100.0 |
+| 2 | rag_fn_bm25_plus@1024 | competitor | 77.0 | - | - | -7.6 | 0.000215* | - | - | 1230 | 83.5 |
+| 3 | rag_paper_unixcoder | competitor | 47.4 | -29.6 | 1.06e-28* | -37.2 | 3.14e-43* | - | - | 1315 | 38.1 |
+| 4 | no_context | baseline | 0.0 | -77.0 | 3.55e-125* | -84.6 | 1.61e-137* | - | - | 237 | 0.0 |
 
 `*` = p (Holm) < 0,05. Δ dalam poin persen.
 
@@ -258,12 +258,12 @@ Tidak ikut di anggaran 1024 karena tugasnya lebih sedikit: longcodezip_1.5b@1024
 
 ### Peringkat utama (pass@1, BLEU ≥ 0,8)
 
-| # | run | peran | pass@1 | Δ vs B5 | p vs B5 (Holm) | Δ vs full | p vs full (Holm) | token input | retensi |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | rag_fn_bm25_plus@4096 | competitor | 86.3 | - | - | +1.7 | 0.38 | 4118 | 94.3 |
-| 2 | full | baseline | 84.6 | -1.7 | 0.38 | - | - | 15374 | 100.0 |
-| 3 | rag_paper_unixcoder | competitor | 47.4 | -38.9 | 2.42e-48* | -37.2 | 3.14e-43* | 1315 | 38.1 |
-| 4 | no_context | baseline | 0.0 | -86.3 | 3.15e-140* | -84.6 | 1.61e-137* | 237 | 0.0 |
+| # | run | peran | pass@1 | Δ vs B5 | p vs B5 (Holm) | Δ vs full | p vs full (Holm) | Δ vs HLCS | p vs HLCS (Holm) | token input | retensi |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | rag_fn_bm25_plus@4096 | competitor | 86.3 | - | - | +1.7 | 0.38 | - | - | 4118 | 94.3 |
+| 2 | full | baseline | 84.6 | -1.7 | 0.38 | - | - | - | - | 15374 | 100.0 |
+| 3 | rag_paper_unixcoder | competitor | 47.4 | -38.9 | 2.42e-48* | -37.2 | 3.14e-43* | - | - | 1315 | 38.1 |
+| 4 | no_context | baseline | 0.0 | -86.3 | 3.15e-140* | -84.6 | 1.61e-137* | - | - | 237 | 0.0 |
 
 `*` = p (Holm) < 0,05. Δ dalam poin persen.
 
