@@ -180,6 +180,12 @@ Aturan umum:
 - **Analisis:** McNemar + Holm; skor per kelompok tumpang-tindih kata; biaya (token penjawab, token dan
   detik LM penilai); angka paper LongCodeZip sebagai perbandingan salinan; tabel limitation.
 
+**Split yang dilaporkan:** semua run dijalankan di 600 tugas, tetapi semua klaim, peringkat, dan uji
+statistik memakai **split test (540 tugas)**. Split dev (60 tugas, 1 repo per bahasa,
+`repoqa_ctx/split.json`) sudah dipakai untuk menyetel dan memutuskan (bobot S1, gerbang ESCALATE, retensi
+HLCS, go/no-go), jadi tidak ikut klaim. Angka semua 600 tugas hanya pelengkap, untuk dibandingkan dengan
+paper RepoQA dan LongCodeZip yang memakai seluruh tugas.
+
 **Aturan keputusan** (ditetapkan sebelum melihat hasil HLCS):
 
 | HLCS vs BM25+ dan vs LM saja (McNemar) | Arah paper |
