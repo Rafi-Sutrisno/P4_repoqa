@@ -32,7 +32,7 @@ from repoqa_ctx.tasks import gold_functions, load_dataset
 
 MAIN = 0.8
 SHOWN_THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
-B5, FULL = "rag_fn_bm25_plus", "full"
+B5, FULL, PROPOSAL = "rag_fn_bm25_plus", "full", "HLCS"
 
 # Line-up of docs/pribadi/USULAN.md section 8. Anything else counts as "other" (shown with --all).
 ROLES = {
@@ -193,7 +193,7 @@ def budget_section(budget, labels, finished, group) -> List[str]:
     order = sorted(labels, key=lambda l: (-main[l], ROLE_ORDER.index(role(l)), l))
 
     refs = {}
-    for ref_name in (B5, FULL):
+    for ref_name in (B5, FULL, PROPOSAL):
         ref = next((l for l in labels if base(l) == ref_name), None)
         if ref is None:
             continue
@@ -216,14 +216,15 @@ def budget_section(budget, labels, finished, group) -> List[str]:
 
     md += ["### Peringkat utama (pass@1, BLEU ≥ 0,8)", "",
            "| # | run | peran | pass@1 | Δ vs B5 | p vs B5 (Holm) | Δ vs full | p vs full (Holm) | "
-           "token input | retensi |",
-           "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+           "Δ vs HLCS | p vs HLCS (Holm) | token input | retensi |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
     rank_main = ranks(main, True)
     for l in order:
         d5, p5 = vs(B5, l)
         df, pf = vs(FULL, l)
+        dh, ph = vs(PROPOSAL, l)
         md.append(
-            f"| {rank_main[l]} | {l} | {role(l)} | {fmt(main[l])} | {d5} | {p5} | {df} | {pf} | "
+            f"| {rank_main[l]} | {l} | {role(l)} | {fmt(main[l])} | {d5} | {p5} | {df} | {pf} | {dh} | {ph} | "
             f"{fmt(m[l]['input_tokens'], 0)} | {fmt(m[l]['retained'])} |"
         )
     md += ["", "`*` = p (Holm) < 0,05. Δ dalam poin persen.", ""]
