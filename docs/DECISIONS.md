@@ -155,3 +155,20 @@ Sumber: `github.com/YerbaPage/LongCodeZip` @ `617a30b`, di-clone ke `third_party
 | H3 | `hlcs` mode `union`: round robin berbobot atas peringkat BM25+ (`rag_fn_bm25_plus.rank_functions`) dan peringkat LM, `ratio` = [leksikal, LM] per giliran, default [1, 1]; duplikat dilewati; daftar dengan rasio 0 tetap mengisi sisa. Mode `intersection`: urut menurut max(peringkat leksikal, peringkat LM), lalu jumlah keduanya, lalu posisi. | Tanpa parameter yang disetel; rasio 3:1 dan 1:3 hanya ablasi. | dipakai |
 | H4 | `rag_fn_bm25_ablation`: modul terpisah dengan `functions_only` dan `stopwords` (default keduanya true = identik `rag_fn_bm25_plus`; keduanya false = identik `rag_fn_bm25`, dibuktikan tes). | Identitas run `rag_fn_bm25(_plus)` yang sudah selesai di lab tidak berubah. | dipakai |
 | H5 | `python lab.py retention`: kontek dry-run (tanpa model penjawab) untuk grup `retention_check = true`, ringkasan split dev di `reports/<tanggal>_retention_dev/`. | Cek kelayakan di dev sebelum run penuh. | dipakai |
+
+## Penanda LongCodeZip yang dipadatkan (2026-12-09)
+
+- **L1.** Di anggaran 1024 (600 tugas), satu tugas gagal: rendering resmi LongCodeZip menulis satu
+  penanda `// ... ` untuk **setiap** potongan yang tidak dipilih. Dengan ratusan potongan kecil, penanda
+  saja sudah melebihi 1024 token walau semua kode dibuang. Run 1024 lama (120 tugas) tidak mengenai
+  tugas ini.
+- **L2.** Perbaikan (penyimpangan, hanya sebagai cadangan): kalau rendering resmi tetap melebihi B
+  setelah semua potongan pilihan dibuang, rendering diulang dengan **satu penanda per deret potongan
+  yang dibuang**, lalu potongan berperingkat terendah dibuang seperti biasa. Tugas yang muat dengan
+  rendering resmi tidak berubah sama sekali. Ditandai `meta.collapsed_markers = true`.
+- **L3.** Tahap compress menghitung ulang entri cache yang melebihi B (cache tetap append-only; baris
+  terakhir per uid yang dipakai). Jumlah tugas yang kena dilaporkan dari `collapsed_markers`.
+- **L4.** LongCodeZip 1.5B B=4096 kehabisan memori GPU (CUDA OOM) di satu tugas Java karena model
+  penjawab 7B masih dimuat Ollama (keep_alive bawaan) saat tahap compress mulai. `lab.py run` sekarang
+  melepas model Ollama (`keep_alive: 0`) sebelum setiap tahap compress. Tidak mengubah hasil; cache
+  yang sudah ada dipakai ulang.

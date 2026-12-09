@@ -123,3 +123,28 @@ def test_lab_wiring():
     for name in ("HLCS", "HLCS_intersection", "HLCS_3_1", "HLCS_1_3", "LM_only",
                  "B5_no_stopwords", "B5_all_chunks"):  # fmt: skip
         assert name in lab.CATALOG
+
+
+def test_unload_ollama_before_compress(monkeypatch):
+    import io
+    import json as _json
+
+    from repoqa_ctx import lab
+
+    sent = []
+
+    def fake_urlopen(req, timeout=0):
+        if isinstance(req, str):  # GET /api/ps
+            return io.BytesIO(_json.dumps({"models": [{"name": "qwen2.5-coder:7b-instruct"}]}).encode())
+        sent.append((req.full_url, _json.loads(req.data)))
+        return io.BytesIO(b"{}")
+
+    monkeypatch.setattr(lab.urllib.request, "urlopen", fake_urlopen)
+    lab.unload_ollama({"ollama_url": "http://x:1"})
+    assert sent == [("http://x:1/api/generate", {"model": "qwen2.5-coder:7b-instruct", "keep_alive": 0})]
+
+    def down(*a, **k):
+        raise OSError("refused")
+
+    monkeypatch.setattr(lab.urllib.request, "urlopen", down)
+    lab.unload_ollama({})  # no exception when Ollama is not running
