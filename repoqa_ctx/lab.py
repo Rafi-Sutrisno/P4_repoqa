@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(ROOT, "lab.toml")
@@ -202,6 +203,24 @@ def call(command: list) -> int:
     return subprocess.call(command, cwd=ROOT, env=child_env())
 
 
+def unload_ollama(cfg: dict) -> None:
+    """Free the GPU before a compress stage: Ollama keeps the answering model loaded for a
+    few minutes after the last call, and together with a compressor model a 12 GB card runs
+    out of memory on long chunks. keep_alive=0 unloads; the next answer call reloads it."""
+    url = cfg.get("ollama_url", "http://localhost:11434").rstrip("/")
+    try:
+        with urllib.request.urlopen(f"{url}/api/ps", timeout=10) as r:
+            loaded = [m["name"] for m in json.load(r).get("models", [])]
+        for name in loaded:
+            body = json.dumps({"model": name, "keep_alive": 0}).encode()
+            req = urllib.request.Request(f"{url}/api/generate", data=body,
+                                         headers={"Content-Type": "application/json"})  # fmt: skip
+            urllib.request.urlopen(req, timeout=60).read()
+            print(f"unloaded {name} from Ollama before the compress stage", flush=True)
+    except OSError as e:  # Ollama not running: nothing to free
+        print(f"note: could not reach Ollama to unload models ({e})", flush=True)
+
+
 # --- commands ------------------------------------------------------------------------------
 
 
@@ -223,6 +242,8 @@ def cmd_run(cfg: dict) -> None:
         for i, run in enumerate(runs, 1):
             print(f"\n===== [{i}/{len(runs)}] {describe(run)}", flush=True)
             for command in run_commands(cfg, run):
+                if "repoqa_ctx.compress" in command:
+                    unload_ollama(cfg)
                 if call(command) != 0:
                     step = "compress" if "repoqa_ctx.compress" in command else "run"
                     failed.append(f"{step}: {describe(run)}")

@@ -168,3 +168,7 @@ Sumber: `github.com/YerbaPage/LongCodeZip` @ `617a30b`, di-clone ke `third_party
   rendering resmi tidak berubah sama sekali. Ditandai `meta.collapsed_markers = true`.
 - **L3.** Tahap compress menghitung ulang entri cache yang melebihi B (cache tetap append-only; baris
   terakhir per uid yang dipakai). Jumlah tugas yang kena dilaporkan dari `collapsed_markers`.
+- **L4.** LongCodeZip 1.5B B=4096 kehabisan memori GPU (CUDA OOM) di satu tugas Java karena model
+  penjawab 7B masih dimuat Ollama (keep_alive bawaan) saat tahap compress mulai. `lab.py run` sekarang
+  melepas model Ollama (`keep_alive: 0`) sebelum setiap tahap compress. Tidak mengubah hasil; cache
+  yang sudah ada dipakai ulang.
