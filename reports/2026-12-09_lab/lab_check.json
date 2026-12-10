@@ -1,0 +1,67 @@
+{
+  "time": "2026-12-07T13:23:31",
+  "url": "http://localhost:11434",
+  "ollama_version": "0.40.21",
+  "installed_models": [
+    "qwen2.5-coder:7b-instruct",
+    "deepseek-coder:6.7b-instruct",
+    "ministral-3:8b",
+    "llama3.1:8b",
+    "ornith-1.5:9b",
+    "deepseek-r1:8b",
+    "starcoder2:15b-instruct",
+    "gpt-oss:20b",
+    "deepseek-coder-v2:16b",
+    "qwen2.5-coder:14b",
+    "gemma4:12b"
+  ],
+  "models": [
+    {
+      "model": "qwen2.5-coder:7b-instruct",
+      "quantization": "Q4_K_M",
+      "trained_context": 32768,
+      "calls": [
+        {
+          "label": "short",
+          "num_ctx": 24576,
+          "our_tokens": 5,
+          "prompt_eval_count": 33,
+          "latency_s": 55.76,
+          "prompt_eval_s": 24.13
+        },
+        {
+          "label": "long",
+          "num_ctx": 24576,
+          "our_tokens": 16402,
+          "prompt_eval_count": 12757,
+          "latency_s": 8.72,
+          "prompt_eval_s": 6.47
+        },
+        {
+          "label": "long_repeat",
+          "num_ctx": 24576,
+          "our_tokens": 16402,
+          "prompt_eval_count": 12757,
+          "latency_s": 2.49,
+          "prompt_eval_s": 0.1
+        },
+        {
+          "label": "long_small_ctx",
+          "num_ctx": 2048,
+          "our_tokens": 16402,
+          "prompt_eval_count": 1026,
+          "latency_s": 5.74,
+          "prompt_eval_s": 0.51
+        }
+      ],
+      "size_bytes": 6121712516,
+      "size_vram_bytes": 6121712516,
+      "ps_context_length": 24576,
+      "num_ctx_effective": true,
+      "tokens_ratio_ollama_vs_ours": 0.778,
+      "long_prompt_truncated": false,
+      "fits_trained_context": true,
+      "installed": true
+    }
+  ]
+}
