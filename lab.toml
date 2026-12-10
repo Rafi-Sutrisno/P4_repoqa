@@ -89,8 +89,8 @@ tasks = "all"
 budgets = [1024, 4096]
 strategies = ["rag_fn_bm25_plus", "longcodezip_1.5b", "LM_only", "HLCS"]
 
-[groups.scorer_05b]            # ablation: smaller LM scorer (cost ~3x lower if accuracy holds)
-on = true
+[groups.scorer_05b]            # optional ablation: smaller LM scorer (cost ~3x lower if accuracy holds)
+on = false                     # postponed (2026-12-10); switch on when needed
 tasks = "all"
 budgets = [1024, 2048, 4096]
 strategies = ["LM_only_05b"]

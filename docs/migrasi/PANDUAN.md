@@ -1,97 +1,64 @@
 # Panduan langkah demi langkah (untuk kamu)
 
-Urutan kerja dari sekarang sampai paper. Rencana isi eksperimen (dataset, semua run, hyperparameter)
-ada di [../ROADMAP.md](../ROADMAP.md). Detail teknis untuk Claude ada di [KONTEKS.md](KONTEKS.md);
-kamu tidak perlu membacanya.
+Urutan kerja dari sekarang sampai semua hasil multi-dataset. Isi eksperimen (dataset, run) ada di
+[../ROADMAP.md](../ROADMAP.md); usulan metode di [../pribadi/USULAN.md](../pribadi/USULAN.md). Detail
+teknis untuk Claude ada di [KONTEKS.md](KONTEKS.md); kamu tidak perlu membacanya.
 
 **Kenapa ada dokumen untuk Claude:** jendela Claude yang baru **tidak ingat** percakapan lama. Ia
 hanya tahu isi file. Jadi setiap jendela baru cukup disuruh membaca `CLAUDE.md` dan `KONTEKS.md`.
 
 | Bagian | Tahap | Hasil |
 |---|---|---|
-| A. Selesaikan RepoQA | 0–2 | angka RepoQA final, tag `repoqa-final` |
-| B. Siapkan fase 2 | 3–6 | dataset pasti, repo baru, adaptor, S9–S20 |
-| C. Eksperimen fase 2 | 7–9 | semua run, pilih novelty, ablasi |
-| D. Tulis | 10 | tesis/paper |
+| A. Tutup RepoQA | 1 | RINGKASAN final, tag `repoqa-final` |
+| B. Siapkan multi-dataset | 2–4 | daftar dataset pasti, repo baru `P4` yang setara dengan repo lama |
+| C. Satu putaran per dataset | 5–7 | adaptor, run, laporan untuk BugLoc → RepoBench-P → (LongCodeU) |
+| D. Rangkum dan tulis | 8–9 | kesimpulan lintas dataset, paper |
+
+**Kebiasaan tetap:**
+- Claude hanya commit; **kamu yang push**. Laptop: `git push origin-mine main`. Lab: `git push`.
+- Lab mengambil kode dengan `git pull --no-edit` (tanpa editor Vim).
+- Kalau commit di lab gagal karena hook `end-of-file`/`trailing-whitespace`, ulangi `git add` dan
+  `git commit` yang sama.
+- File laporan besar: `$env:SKIP = "check-added-large-files"` sebelum commit, lalu `Remove-Item Env:SKIP`.
 
 ---
 
-## A. Selesaikan RepoQA
+## A. Tutup RepoQA
 
-### Tahap 0. Ulang LongCodeZip (lab)
+### Tahap 1. RINGKASAN final dan tag (laptop, jendela Claude di `P4\repoqa`)
 
-Run utama sudah jalan: 41 dari 44 konfigurasi selesai. Tiga konfigurasi LongCodeZip gagal karena
-bug di kode resmi LongCodeZip (DECISIONS V6). Perbaikannya sudah ada di laptop.
+> Perbarui `reports/2026-12-08_lab/RINGKASAN.md` dengan hasil HLCS dari
+> `reports/2026-12-09_final/leaderboard.md` (semua 600 tugas) dan `reports/2026-12-09_final_test/`
+> (lampiran): tabel tiga anggaran, uji vs BM25+/full/LongCodeZip/LM saja, kelompok tumpang-tindih kata,
+> biaya, dan catatan jujur dari `docs/pribadi/USULAN.md` bagian 4. Lalu buat tag `repoqa-final`.
+> Jangan push.
 
-1. Di laptop, pastikan semua commit sudah di-push: `git push`.
-2. Di lab, ambil perbaikannya. `lab.toml` di lab sudah kamu ubah, jadi simpan dulu salinannya
-   supaya `git pull` tidak bentrok. Perintah ini jalan di UCRT64 maupun PowerShell:
-   ```bash
-   cp lab.toml lab.toml.bak
-   git checkout lab.toml
-   git pull
-   cp lab.toml.bak lab.toml
-   python lab.py run
-   ```
-   Hanya 3 konfigurasi LongCodeZip yang dikerjakan; yang lain dilewati.
-3. Tunggu sampai muncul `all 44 runs finished`. Kalau ada error lain, kirim pesannya ke Claude.
-- Jaga PC lab tetap menyala: sleep "Never", Windows Update di-pause.
+Lalu push: `git push origin-mine main` dan `git push origin-mine repoqa-final`.
 
-### Tahap 1. Laporan (lab)
-
-```bash
-python lab.py report
-```
-
-Perintah itu mencetak nama folder laporan, misalnya `reports/2026-12-07_lab`. Salin `lab.toml`
-yang dipakai ke folder itu, lalu kirim:
-
-```bash
-cp lab.toml reports/2026-12-07_lab/lab.toml      # ganti tanggalnya
-git add reports/2026-12-07_lab
-git commit -m "reports: lab results (main run)"
-git push
-```
-
-### Tahap 2. Analisis RepoQA dan bekukan (laptop, jendela Claude di `P4\repoqa`)
-
-Di laptop: `git pull`, lalu kirim prompt ini ke Claude:
-
-> Hasil run utama RepoQA sudah ada di `reports/<tanggal>_lab/`. Baca `docs/migrasi/KONTEKS.md`
-> bagian 2 dan `docs/ROADMAP.md`. Buat ringkasan hasil dalam bahasa Indonesia di
-> `reports/<tanggal>_lab/RINGKASAN.md`: jawaban pertanyaan inti, tabel utama (test dan semua 600),
-> perbandingan berpasangan dengan uji statistik, S1 vs S1_equal_weights, dan analisis tumpang-tindih
-> kata (skor per kelompok tinggi/sedang/rendah). Setelah itu buat tag git `repoqa-final`. Jangan push.
-
-Lalu push sendiri: `git push` dan `git push origin-mine repoqa-final`.
-
-Sejak tag ini, repo `repoqa` **dibekukan**. Angka bab RepoQA berasal dari tag itu. Sampai titik ini
-kamu sudah punya **cadangan klaim kecil** (RepoQA saja).
+Sejak tag ini, repo `repoqa` **dibekukan**. Angka bab RepoQA berasal dari tag itu.
 
 ---
 
-## B. Siapkan fase 2
+## B. Siapkan multi-dataset
 
-### Tahap 3. Cek dataset / D1 (laptop, jendela yang sama, sebelum migrasi)
+### Tahap 2. Cek dataset / D1 (laptop, jendela yang sama)
 
-> Baca `docs/ROADMAP.md` tabel 1 dan `docs/migrasi/KONTEKS.md` bagian 7. Kerjakan D1 untuk
-> RepoBench-P, LongCodeU, dan LCA bug localization: format, lisensi, ukuran unduhan, distribusi
-> panjang (token CodeLlama, cukup dari dokumentasi atau sampel kecil), metrik dan baseline resmi.
-> Catat di `docs/DECISIONS.md`. Jangan unduh data besar. Laporkan dataset mana yang lolos dan
-> penggantinya kalau ada yang gagal.
+> Baca `docs/ROADMAP.md` dan `docs/migrasi/KONTEKS.md` bagian 7. Kerjakan D1 untuk LCA bug
+> localization, RepoBench-P, dan LongCodeU: format, lisensi, ukuran unduhan, distribusi panjang konteks
+> dan ukuran target (token CodeLlama, dari dokumentasi atau sampel kecil), metrik dan skrip penilai
+> resmi, serta perkiraan biaya penilai LM. Catat di `docs/DECISIONS.md`. Jangan unduh data besar.
+> Laporkan dataset mana yang lolos dan penggantinya kalau ada yang gagal.
 
-Hasilnya: **daftar dataset**, dan kolom berlaku/tidak berlaku di ROADMAP tabel 2 dicek ulang.
-
-### Tahap 4. Siapkan repo baru (kamu, ±5 menit)
+### Tahap 3. Repo baru (kamu, ±5 menit)
 
 1. Di GitHub, buat repo **kosong** (tanpa README), misalnya `P4_ctx`, private.
-2. Di VS Code: **File → Open Folder →** `C:\Users\mrafi\S2\Thesis\Future\P4`.
+2. VS Code: **File → Open Folder →** `C:\Users\mrafi\S2\Thesis\Future\P4`.
 3. Buka panel Claude **baru** di jendela itu.
 
-### Tahap 5. Migrasi (laptop, jendela Claude **baru** di folder `P4`)
+### Tahap 4. Migrasi (laptop, jendela Claude **baru** di folder `P4`)
 
-> Baca `repoqa/docs/migrasi/KONTEKS.md` sampai habis, lalu `repoqa/docs/ROADMAP.md`. Kerjakan
-> migrasi langkah M1 sampai M5, dengan commit kecil, tanpa push, dan tanpa mengubah apa pun di folder
+> Baca `repoqa/docs/migrasi/KONTEKS.md` sampai habis, lalu `repoqa/docs/ROADMAP.md`. Kerjakan migrasi
+> langkah M1 sampai M5, dengan commit kecil, tanpa push, dan tanpa mengubah apa pun di folder
 > `repoqa/`. Berhenti setelah M5, lalu laporkan hasil tes kesetaraan dengan bahasa sederhana.
 
 Setelah Claude melapor bahwa semua tes setara:
@@ -101,61 +68,105 @@ git remote add origin https://github.com/<akunmu>/P4_ctx.git
 git push -u origin main
 ```
 
-Di lab, clone ke folder **baru** (folder lama tetap disimpan), lalu jalankan `python lab.py setup`,
-`python lab.py check`, dan preliminary RepoQA untuk memastikan repo baru jalan. Skor boleh berbeda
-±1 tugas karena GPU tidak selalu menghasilkan jawaban yang persis sama.
+Di lab, clone ke folder **baru** (folder lama tetap disimpan):
 
-### Tahap 6. Adaptor dataset dan usulan baru (laptop, jendela `P4`)
+```powershell
+git clone https://github.com/<akunmu>/P4_ctx.git
+cd P4_ctx
+python lab.py setup
+python lab.py check
+```
 
-Satu dataset per putaran, lalu usulan S9–S20:
-
-> Baca `CLAUDE.md`, `docs/ROADMAP.md`, dan `docs/migrasi/KONTEKS.md` bagian 7. Buat adaptor
-> dataset `<nama>` (D2–D3): definisi kueri, template dan penilai asli, split dev/test, dan tes.
-> Lalu baseline baru (pemotongan, BM25 + reranker, embedding modern, RepoCoder bila berlaku).
-> Jangan unduh data besar di laptop. Berhenti dan laporkan sebelum ada run di lab.
-
-> Implementasikan usulan S9–S20 sesuai `docs/ROADMAP.md` bagian 5, dengan tes. Hyperparameter yang
-> bertanda dev-murah disetel di split dev dengan metrik retensi. Cek dulu nilai TODO (RM3, RepoCoder)
-> dari sumber aslinya.
+Lalu, dengan `preliminary = true` dan hanya grup RepoQA menyala di `lab.toml`: `python lab.py run`,
+`python lab.py report`, commit, push. Kirim hasilnya ke Claude (jendela `P4`) untuk dicek setara dengan
+repo lama (skor boleh beda ±1 tugas karena GPU).
 
 ---
 
-## C. Eksperimen fase 2
+## C. Satu putaran per dataset
 
-### Tahap 7. Preliminary lalu run semua (lab)
+Urutan: **BugLoc → RepoBench-P → LongCodeU (opsional)**. Setiap dataset melewati tahap 5–7.
 
-1. `git pull`, nyalakan grup dataset di `lab.toml` dengan `preliminary = true`, lalu `python lab.py run`.
-   Tujuannya hanya menangkap error.
-2. Kirim hasil preliminary ke Claude. Kalau aman, ubah ke `preliminary = false` dan jalankan run
-   utama sesuai ROADMAP tabel 2 dan 3. Perkiraan ±4–8 hari lab.
-3. `python lab.py report` setelah setiap dataset selesai, lalu commit dan push laporannya.
+### Tahap 5. Adaptor (laptop, jendela `P4`)
 
-### Tahap 8. Pilih novelty (kamu)
+> Baca `CLAUDE.md`, `docs/ROADMAP.md`, dan `docs/migrasi/KONTEKS.md` bagian 7. Kerjakan D2 dan D3
+> untuk dataset `<nama>`: definisi kueri dan unit, prompt dan penilai asli, split dev/test (seed tetap),
+> batas ukuran yang sama untuk semua pembanding, adaptor `benchmarks/<nama>/` dengan tes (`full`
+> identik dengan evaluasi asli bila berlaku, pipeline FakeClient ≤ 12 tugas), dan grup `lab.toml`
+> sesuai ROADMAP tabel 2 (semua `on = false` kecuali grup preliminary). HLCS dan pembanding tidak
+> diubah. Jangan unduh data besar. Berhenti sebelum ada run di lab.
 
-Lihat catatan pribadimu: [../pribadi/KEPUTUSAN_PAPER.md](../pribadi/KEPUTUSAN_PAPER.md).
+Lalu push dari laptop.
 
-### Tahap 9. Ablasi (lab)
+### Tahap 6. Preliminary lalu run utama (lab)
 
-Claude menyiapkan konfigurasi ablasi untuk usulan terpilih (ROADMAP tabel 4), lalu dijalankan
-seperti tahap 7.
+```powershell
+git pull --no-edit
+python lab.py setup          # hanya kalau dataset butuh unduhan atau paket baru
+python lab.py run            # grup preliminary (30 tugas): menangkap error saja
+python lab.py report
+git add reports
+git commit -m "reports: <nama> preliminary"
+git push
+```
+
+Kirim hasilnya ke Claude: *"Preliminary `<nama>` sudah di-push, cek dan siapkan run utama."* Claude
+menyalakan grup utama di `lab.toml` dan commit; kamu push dari laptop. Lalu di lab:
+
+```powershell
+git checkout lab.toml
+git pull --no-edit
+python lab.py run            # run utama; aman dihentikan dan dilanjutkan
+```
+
+Kalau di akhir muncul `failed`, kirim pesannya ke Claude, tunggu perbaikan, `git pull --no-edit`, lalu
+`python lab.py run` lagi (yang sudah selesai dilewati).
+
+### Tahap 7. Laporan dataset (lab, lalu laptop)
+
+```powershell
+python lab.py report
+.venv\Scripts\python -m <paket>.leaderboard results/ctx --out reports/<nama>/<tanggal>_final
+git add reports
+$env:SKIP = "check-added-large-files"
+git commit -m "reports: <nama> final"
+Remove-Item Env:SKIP
+git pull --no-edit
+git push
+```
+
+(`<paket>` = nama paket metode di repo baru, misalnya `ctx`; Claude menyebutnya di tahap 5.)
+
+Di laptop: pull, lalu ke Claude:
+
+> Hasil `<nama>` ada di `reports/<nama>/`. Buat `RINGKASAN.md` di folder itu: tabel utama, uji vs
+> BM25+/full/LM saja, per kelompok tumpang-tindih kata, biaya, dan apakah hipotesis di
+> `docs/pribadi/USULAN.md` bagian 5 terdukung di dataset ini.
+
+Ulangi tahap 5–7 untuk dataset berikutnya.
 
 ---
 
-## D. Tulis
+## D. Rangkum dan tulis
 
-### Tahap 10. Tesis/paper
+### Tahap 8. Kesimpulan lintas dataset (laptop)
 
-Bahan per bagian:
+> Gabungkan `RINGKASAN.md` semua dataset (RepoQA dari tag `repoqa-final`) jadi satu tabel lintas
+> dataset di `reports/LINTAS_DATASET.md`. Terapkan aturan di `docs/pribadi/USULAN.md` bagian 5: apakah
+> HLCS tetap usulan atau digeser ke LM saja. Jelaskan dengan bahasa sederhana.
+
+Kalau perlu ablasi tambahan (misalnya penilai 0.5B), Claude menyalakan grupnya dan kamu menjalankan
+tahap 6–7 lagi untuk grup itu saja.
+
+### Tahap 9. Tulis
 
 | Bagian | Sumber |
 |---|---|
 | Latar belakang, masalah | `docs/OVERVIEW.md`, `docs/GENERALISASI.md` |
-| Metode (usulan terpilih + baseline) | `docs/PLAN.md`, `docs/EKSPLORASI_IDE.md`, `docs/ROADMAP.md` bagian 5 |
-| Pengaturan eksperimen, hyperparameter, penyimpangan | `docs/DECISIONS.md`, `docs/ROADMAP.md` bagian 5 |
-| Hasil | `reports/` |
-| Keterbatasan | `docs/DECISIONS.md` (V4–V6, W1), `docs/GENERALISASI.md` |
-
-Bab metodologi RepoQA sudah bisa mulai ditulis sekarang, tanpa menunggu angka.
+| Metode | `docs/pribadi/USULAN.md` |
+| Pengaturan eksperimen, penyimpangan | `docs/ROADMAP.md`, `docs/DECISIONS.md` |
+| Hasil | `reports/` (per dataset + `LINTAS_DATASET.md`) |
+| Keterbatasan | `docs/DECISIONS.md`, `docs/pribadi/USULAN.md` bagian 4 ("ditulis jujur") |
 
 ---
 
@@ -163,10 +174,9 @@ Bab metodologi RepoQA sudah bisa mulai ditulis sekarang, tanpa menunggu angka.
 
 | Pertanyaan | Jawaban |
 |---|---|
-| Jendela Claude mana yang dipakai? | Tahap 0–3: jendela di `P4\repoqa` (yang sekarang). Mulai Tahap 5: jendela di `P4`. |
-| Claude baru tidak paham konteks? | Suruh baca `CLAUDE.md`, `docs/migrasi/KONTEKS.md`, dan `docs/ROADMAP.md`. |
-| Apa saja yang dijalankan? | `docs/ROADMAP.md` tabel 2–4. |
-| Hyperparameter tiap usulan? | `docs/ROADMAP.md` bagian 5. |
+| Jendela Claude mana? | Tahap 1–2: jendela di `P4\repoqa`. Mulai tahap 4: jendela di `P4`. |
+| Claude baru tidak paham konteks? | Suruh baca `CLAUDE.md`, `docs/migrasi/KONTEKS.md`, `docs/ROADMAP.md`, `docs/pribadi/USULAN.md`. |
+| Apa saja yang dijalankan? | `docs/ROADMAP.md` tabel 2. |
+| Lab kehabisan memori GPU? | `lab.py run` sudah melepas model Ollama sebelum tahap kompresi. Kalau tetap terjadi, kirim pesannya ke Claude. |
 | Di mana hasil RepoQA final? | Repo `repoqa`, tag `repoqa-final`, folder `reports/`. |
 | Boleh menghapus folder `repoqa` lama? | Jangan. Itu arsip hasil bab RepoQA. |
-| Siapa yang push? | Selalu kamu. Claude hanya commit. |

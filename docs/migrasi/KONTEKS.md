@@ -17,21 +17,21 @@ Ditulis 2026-12-03 di repo `P4/repoqa` (fork RepoQA). Setelah migrasi, salinanny
 - **Tujuan:** pass@1 sama atau lebih baik dari konteks penuh, dengan token jauh lebih sedikit.
 - **Pertanyaan inti:** apakah seleksi fungsi yang melibatkan LLM mengalahkan seleksi murah tanpa
   LLM (BM25 terstruktur, S1) pada anggaran token yang sama?
-- **Rencana lanjutan:** uji di dataset lain supaya klaim tidak terbatas pada pencarian dengan
-  tumpang-tindih kata tinggi. Lihat `docs/GENERALISASI.md` dan `docs/EKSPLORASI_IDE.md`.
-  **Rencana pasti (dataset, semua run S1–S20, baseline, hyperparameter): `docs/ROADMAP.md`.**
+- **Metode yang dibawa ke dataset lain:** HLCS dan susunan pembandingnya, dijelaskan di
+  `docs/pribadi/USULAN.md`. **Rencana pasti (dataset, daftar run): `docs/ROADMAP.md`.** Rencana lama
+  S9–S20 diarsipkan dan tidak dijalankan.
 - **Perangkat:** laptop (Windows) hanya untuk kode dan tes tanpa LLM/GPU. Lab (Windows,
   PowerShell, tanpa bash; RTX 3060 12 GB, i7-12700K, RAM 32 GB, Ollama) untuk semua run. Model
   penjawab: `qwen2.5-coder:7b-instruct` (kuantisasi Ollama). DeepSeek-Coder 6.7B ditahan karena
   prompt penuhnya terpotong (konteks 16K).
 
-## 2. Status (2026-12-06)
+## 2. Status (2026-12-10)
 
-- **RepoQA:** run utama di lab (44 konfigurasi, Qwen) selesai kecuali 3 konfigurasi LongCodeZip
-  yang diulang setelah perbaikan V6. Lalu laporan `reports/<tanggal>_lab/`, `RINGKASAN.md`, dan tag
-  `repoqa-final` (repo `repoqa` dibekukan sejak tag itu).
-- **Hasil:** baca dari `reports/`, bukan dari dokumen ini.
-- **Berikutnya:** cek dataset (D1), migrasi, adaptor dan S9–S20 (`docs/migrasi/PANDUAN.md`).
+- **RepoQA:** semua run selesai (55 run, 600 tugas, anggaran 1024/2048/4096), termasuk HLCS dan
+  ablasinya. Laporan: `reports/2026-12-10_lab/` dan `reports/2026-12-09_final/leaderboard.md`.
+  Sisa: perbarui `RINGKASAN.md` dengan hasil HLCS, lalu tag `repoqa-final` (PANDUAN tahap 1).
+- **Hasil:** baca dari `reports/` dan `docs/pribadi/USULAN.md` bagian 4, bukan dari dokumen ini.
+- **Berikutnya:** cek dataset (D1), migrasi, lalu satu putaran per dataset (`docs/migrasi/PANDUAN.md`).
 
 ## 3. Aturan (berlaku untuk semua dataset)
 
@@ -43,7 +43,10 @@ Ditulis 2026-12-03 di repo `P4/repoqa` (fork RepoQA). Setelah migrasi, salinanny
    pengetahuan cara benchmark dibuat. Info jawaban hanya boleh dipakai saat **evaluasi**.
 4. Anggaran token memakai tokenizer CodeLlama (seperti RepoQA) untuk semua dataset. Semua
    panggilan LLM tambahan dihitung sebagai token.
-5. Hyperparameter disetel hanya di split dev (seed tetap, di-commit), sebisa mungkin dengan metrik murah tanpa LLM (retensi/recall); angka dilaporkan di split test. Semua strategi dijalankan di seluruh tugas (DECISIONS W1).
+5. HLCS dan pembanding dibawa tanpa disetel ulang. Kalau ada yang harus disetel, hanya di split dev
+   (seed tetap, di-commit) dengan metrik murah tanpa LLM. Angka utama dilaporkan di **semua tugas**;
+   split test sebagai lampiran; pemakaian dev untuk keputusan disebut terbuka di paper. Semua strategi
+   dijalankan di seluruh tugas (DECISIONS W1).
 6. Jangan mengarang parameter paper. Kalau tidak yakin, tulis TODO di `docs/DECISIONS.md`.
 7. Commit kecil dan sering. **Jangan push**; pengguna yang push. Jangan commit `results/`, cache
    dataset, atau PDF. Pesan commit **tanpa** baris `Co-Authored-By: Claude` atau atribusi Claude
@@ -64,7 +67,13 @@ Ditulis 2026-12-03 di repo `P4/repoqa` (fork RepoQA). Setelah migrasi, salinanny
     `compress_cache.py`, `summary_cache.py`, `compress/`.
   - Khusus RepoQA: `tasks.py`, `split.json`, bagian prompt dan skor di `run.py`, serta
     `summarize.py`.
-  - Kontrol: `lab.py`, `models.json`.
+  - HLCS: `strategies/hlcs.py` (union bergiliran), `strategies/lm_rank.py` (LM saja),
+    `strategies/rag_fn_bm25_plus.py` (leksikal), `strategies/rag_fn_bm25_ablation.py`;
+    penilai LM per unit di `compress/methods.py` (`LMUnitScorer`, tahap compress, cache tanpa
+    anggaran).
+  - Analisis: `analyze.py` (per tugas, McNemar + Holm, kelompok tumpang-tindih kata),
+    `leaderboard.py` (peringkat per anggaran, aman saat run berjalan), `cascade_recall.py`.
+  - Kontrol: `lab.py` (melepas model Ollama sebelum tahap compress), `models.json`.
 - **Ketergantungan pada paket `repoqa`** (diimpor dari folder repo, tidak di-pip-install):
 
   | File | Impor | Sifat |
@@ -83,7 +92,8 @@ Ditulis 2026-12-03 di repo `P4/repoqa` (fork RepoQA). Setelah migrasi, salinanny
 - Dua venv: `.venv` (`requirements-ctx.txt`, tanpa torch) dan `.venv-compress`
   (`requirements-compress.txt`, transformers 4.44.2, llmlingua 0.2.2, torch CUDA).
   `third_party/LongCodeZip` @ `617a30b`.
-- Tes `.venv`: 45 lulus, 1 dilewati. `test_compress_smoke.py` dijalankan di `.venv-compress`.
+- Tes `.venv`: ±62 lulus, 1 dilewati. `test_compress_smoke.py` dan `test_longcodezip_fit.py`
+  dijalankan di `.venv-compress`.
 - Keputusan teknis lengkap ada di `docs/DECISIONS.md` (D, F, P, Q, R, V, ditambah TODO T1–T13).
 
 ## 5. Struktur target (`P4/` sebagai repo git baru)
@@ -95,7 +105,7 @@ P4/                        repo git baru (remote pengguna, misalnya P4_ctx)
 ├── models.json
 ├── ctx/                   METODE, tidak bergantung pada dataset mana pun
 │   ├── bm25.py, codeparse.py, selection.py, tokens.py, llm.py
-│   ├── strategies/        semua strategi (S1…S8, baseline, nanti SKB)
+│   ├── strategies/        semua strategi (HLCS, ablasi, pesaing, baseline; S1…S8 arsip)
 │   ├── compress/          tahap kompresi (.venv-compress)
 │   ├── run.py             runner umum: tugas → strategi → prompt adaptor → LLM → jawaban
 │   └── summarize.py       ringkasan umum; skor dari adaptor
@@ -159,13 +169,13 @@ folder sementara di luar `repoqa/`.
 
 Daftar dataset dan semua run yang direncanakan: `docs/ROADMAP.md`.
 
-**Urutan yang disarankan** (alasan di `docs/EKSPLORASI_IDE.md` bagian 4):
+**Urutan:**
 
 | Urutan | Dataset | Kueri | Metrik | Kenapa |
 |---|---|---|---|---|
-| 1 | RepoBench-P | prefix kode lintas file | Edit Similarity / EM | kueri berupa kode; format sederhana |
-| 2 | LongCodeU, contoh 8–32K | pertanyaan per aspek | TODO per tugas | aspek pemahaman, terutama relasi antar-unit; ACL 2025 |
-| 3 | Long Code Arena: bug localization | teks issue buatan manusia | recall file@anggaran | kata tidak cocok; bisa dinilai tanpa model penjawab |
+| 1 | Long Code Arena: bug localization | teks issue buatan manusia | recall file@anggaran | kueri manusia (menguji hipotesis HLCS); tanpa model penjawab |
+| 2 | RepoBench-P | prefix kode lintas file | Edit Similarity / EM | kueri berupa kode; format sederhana |
+| 3 (opsional) | LongCodeU, contoh 8–32K | pertanyaan per aspek | TODO per tugas | aspek pemahaman |
 
 **Langkah per dataset:**
 
@@ -177,9 +187,10 @@ Daftar dataset dan semua run yang direncanakan: `docs/ROADMAP.md`.
 | D4 | Preliminary 30 tugas di lab (menangkap error); penyetelan hyperparameter hanya di dev | lab |
 | D5 | Run utama, laporan di `reports/<nama>/` | lab |
 
-Strategi yang dibawa ke dataset lain: S1, S1_skeleton, S2/S3, S5 (kueri bahasa alami), S7, dan
-nanti SKB v2. Strategi khusus RepoQA (S6, S8, S4_llm) tidak dibawa. Lihat
-`docs/GENERALISASI.md` bagian 4.
+Strategi yang dibawa ke dataset lain: HLCS, ablasinya, pesaing, dan baseline lemah sesuai
+`docs/ROADMAP.md` tabel 2. S1–S8 tidak dibawa (eksplorasi fase 1, hanya RepoQA). Penilai LM harus
+menilai unit yang sama dengan BM25 (unit dari adaptor), dan skor LM dihitung sekali per dataset lalu
+dipakai semua varian HLCS.
 
 ## 8. Keputusan terbuka (tanya pengguna bila perlu; usulan default dalam kurung)
 
@@ -225,7 +236,8 @@ Konteks lengkap dan riwayat: docs/migrasi/KONTEKS.md.
   params, seed). Dilarang memakai info jawaban atau pengetahuan cara benchmark dibuat; info
   jawaban hanya untuk evaluasi.
 - Anggaran token = tokenizer CodeLlama. Semua panggilan LLM tambahan dihitung sebagai token.
-- Hyperparameter disetel hanya di split dev (seed tetap, di-commit), sebisa mungkin dengan metrik murah tanpa LLM (retensi/recall); angka dilaporkan di split test. Semua strategi dijalankan di seluruh tugas (DECISIONS W1).
+- HLCS dan pembanding tidak disetel ulang per dataset. Angka utama di semua tugas, split test sebagai
+  lampiran, pemakaian dev disebut terbuka. Semua strategi dijalankan di seluruh tugas (DECISIONS W1).
 - Jangan mengarang parameter paper. Tidak yakin -> TODO di docs/DECISIONS.md.
 - Commit kecil dan sering. Jangan push. Jangan commit results/, cache dataset, atau PDF.
 - Pesan commit tanpa baris Co-Authored-By Claude atau atribusi Claude lain.
@@ -257,3 +269,4 @@ Indonesia yang sederhana.
 | `GENERALISASI.md` | validitas eksternal, metode yang bisa dibawa, SKB |
 | `EKSPLORASI_IDE.md` | ide baru (embedding kode, graf, eskalasi) dan dataset yang disarankan |
 | `migrasi/PANDUAN.md` | langkah untuk pengguna |
+| `pribadi/USULAN.md` | usulan HLCS, hasil RepoQA, hipotesis multi-dataset |
