@@ -71,6 +71,7 @@ CATALOG = {
     "HLCS_3_1": ("hlcs", {"ratio": [3, 1]}),
     "HLCS_1_3": ("hlcs", {"ratio": [1, 3]}),
     "LM_only": ("lm_rank", {}),
+    "LM_only_05b": ("lm_rank", {"compressor_model": "Qwen/Qwen2.5-Coder-0.5B-Instruct"}),
     # ablations of rag_fn_bm25_plus (fallback path)
     "B5_no_stopwords": ("rag_fn_bm25_ablation", {"stopwords": False}),
     "B5_all_chunks": ("rag_fn_bm25_ablation", {"functions_only": False}),

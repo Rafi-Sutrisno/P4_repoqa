@@ -41,7 +41,7 @@ ROLES = {
     "competitor": ["longcodezip_1.5b", "longcodezip_0.5b", "longllmlingua", "rag_fn_unixcoder",
                    "rag_sw_unixcoder", "rag_paper_unixcoder", "rag_fn_bm25_plus"],
     "proposal": ["HLCS"],
-    "ablation": ["LM_only", "HLCS_intersection", "HLCS_3_1", "HLCS_1_3", "B5_no_stopwords",
+    "ablation": ["LM_only", "LM_only_05b", "HLCS_intersection", "HLCS_3_1", "HLCS_1_3", "B5_no_stopwords",
                  "B5_all_chunks"],
 }  # fmt: skip
 ROLE_OF = {name: role for role, names in ROLES.items() for name in names}
