@@ -9,6 +9,13 @@ ada di bagian 8 (sumber: [analysis.md](analysis.md) dan [per_task.csv](per_task.
 
 Kode B dan S mengikuti [docs/KATALOG_METODE.md](../../docs/KATALOG_METODE.md).
 
+> **Pembaruan 2026-12-10 (hasil akhir).** Bagian 1–8 adalah hasil eksplorasi fase 1 (S1–S8, split
+> test). Setelah itu dijalankan usulan akhir **HLCS** (union bergiliran penilai leksikal BM25 dan
+> penilai LM perplexity bersyarat) beserta ablasinya di tiga anggaran. Hasilnya ada di **bagian 9**,
+> dan jawaban pertanyaan inti berubah: **ya**, seleksi yang melibatkan model bahasa (penilai LM)
+> mengalahkan seleksi murah BM25+ secara signifikan di anggaran 1024 dan 2048. Angka utama bagian 9
+> memakai **semua 600 tugas**; split test (540) sebagai lampiran.
+
 ---
 
 ## 1. Jawaban pertanyaan inti
@@ -243,3 +250,121 @@ Kelompok = sepertiga dari 600 tugas menurut proporsi kata deskripsi yang muncul 
   dengan gerbang sempurna, bukan hasil yang bisa dicapai langsung.
 - Rata-rata tumpang-tindih per bahasa: cpp 0,097 (terendah), rust 0,112, java 0,143, go 0,161,
   typescript 0,168, python 0,170. Ini cocok dengan B5 yang paling lemah di cpp.
+
+---
+
+## 9. Hasil akhir: HLCS dan ablasinya (2026-12-10)
+
+Sumber: [../2026-12-09_final/leaderboard.md](../2026-12-09_final/leaderboard.md) (semua 600 tugas),
+lampiran [../2026-12-09_final_test/leaderboard.md](../2026-12-09_final_test/leaderboard.md) (split
+test, 540 tugas), data per tugas [../2026-12-10_lab/per_task.csv](../2026-12-10_lab/per_task.csv).
+Metode dijelaskan di `docs/pribadi/USULAN.md`. Uji: McNemar eksak dua sisi, koreksi Holm per tabel.
+
+**Metode:**
+- **HLCS (usulan):** unit fungsi AST; peringkat leksikal BM25+ (k1 = 1,5, b = 0,75, stopword) dan
+  peringkat LM PPL(deskripsi) − PPL(deskripsi | fungsi) dengan Qwen2.5-Coder-1.5B; digabung bergiliran
+  1:1; fungsi utuh diambil sampai anggaran penuh. Tanpa hyperparameter yang disetel.
+- **LM saja (ablasi):** hanya peringkat LM. **BM25+ (leksikal saja):** B5.
+
+### 9.1 Tiga anggaran (600 tugas, pass@1)
+
+| Metode | 1024 | 2048 | 4096 | Token input (2048) |
+|---|---|---|---|---|
+| **HLCS** | 85,5 | 87,8 | **87,0** | 2.210 |
+| LM saja | **88,5** | **88,0** | 86,8 | 2.204 |
+| BM25+ (B5) | 77,8 | 83,3 | 86,3 | 2.211 |
+| full | 84,5 | 84,5 | 84,5 | 15.370 |
+| LongCodeZip 1.5B | 64,8 | 81,3 | 84,2 | 1.970 |
+
+Varian HLCS di 2048: intersection 87,8; rasio 3:1 88,2; rasio 1:3 87,7. Ablasi BM25+: tanpa stopword
+72,0; semua potongan 79,7.
+
+### 9.2 Uji berpasangan terhadap HLCS (600 tugas)
+
+Selisih = pembanding − HLCS (poin persen). `*` = p (Holm) < 0,05.
+
+| Pembanding | 1024 | 2048 | 4096 |
+|---|---|---|---|
+| BM25+ | −7,7 * (p = 7e-8) | −4,5 * (p = 0,0007) | −0,7 (p = 1) |
+| LongCodeZip 1.5B | −20,7 * (p = 5e-19) | −6,5 * (p = 0,0009) | −2,8 (p = 0,37) |
+| full | −1,0 (p = 0,64) | −3,3 (p = 0,20) | −2,5 (p = 0,37) |
+| LM saja | **+3,0 \* (p = 0,016)** | +0,2 (p = 1) | −0,2 (p = 1) |
+
+- HLCS **signifikan lebih baik dari BM25+ dan LongCodeZip** di 1024 dan 2048; di 4096 semua metode
+  seleksi berkumpul dan tidak ada selisih signifikan.
+- HLCS **setara dengan full** di semua anggaran (selisih positif, tidak signifikan) dengan token input
+  4–12x lebih sedikit.
+- Terhadap **LM saja**: setara di 2048 dan 4096; **kalah signifikan di 1024**.
+- LM saja adalah satu-satunya metode yang signifikan lebih baik dari full (1024: +4,0, p = 0,03).
+
+### 9.3 Per kelompok tumpang-tindih kata (600 tugas)
+
+Kelompok tersier tumpang-tindih kata deskripsi–needle (rendah n = 201, sedang n = 203, tinggi n = 196).
+
+| Metode | 1024 rendah / sedang / tinggi | 2048 rendah / sedang / tinggi | 4096 rendah / sedang / tinggi |
+|---|---|---|---|
+| **HLCS** | 79,6 / 85,7 / 91,3 | **82,6** / 88,7 / 92,3 | **80,6** / 87,2 / 93,4 |
+| LM saja | **83,1** / 88,2 / 94,4 | 80,1 / 90,6 / 93,4 | 80,1 / 88,2 / 92,3 |
+| BM25+ | 62,2 / 82,3 / 89,3 | 67,7 / 90,1 / 92,3 | 76,1 / 88,7 / 94,4 |
+| full | 74,1 / 88,7 / 90,8 | 74,1 / 88,7 / 90,8 | 74,1 / 88,7 / 90,8 |
+| LongCodeZip 1.5B | 56,7 / 68,5 / 69,4 | 75,6 / 84,2 / 84,2 | 75,1 / 84,7 / 92,9 |
+
+- Di 2048 dan 4096, HLCS punya skor **kelompok terburuk tertinggi** dari semua metode (82,6 dan 80,6).
+- Di 1024, LM saja unggul di semua kelompok.
+- BM25+ paling lemah di kelompok rendah; selisih itu yang ditutup penilai LM.
+
+### 9.4 Saling melengkapi BM25+ dan LM saja (600 tugas)
+
+| Anggaran | Hanya BM25+ lulus | Hanya LM saja lulus | Batas atas gabungan ideal | HLCS |
+|---|---|---|---|---|
+| 1024 | 15 | 79 | 91,0 | 85,5 |
+| 2048 | 19 | 47 | 91,2 | 87,8 |
+| 4096 | 24 | 27 | 90,8 | 87,0 |
+
+BM25+ meluluskan 15–24 tugas yang gagal di LM saja, jadi kedua penilai membawa informasi berbeda.
+HLCS merebut sebagian tugas itu (9/15, 14/19, 14/24), tetapi kehilangan sebagian tugas milik LM saja
+(24/79, 12/47, 8/27) karena anggaran dibagi dua; kerugian ini paling besar di 1024.
+
+### 9.5 Biaya per tugas (2048, 600 tugas)
+
+| Metode | Token input penjawab | Token penilai/kompresor | Detik |
+|---|---|---|---|
+| BM25+ | 2.211 | 0 | 5,6 |
+| HLCS | 2.210 | 16.663 | 10,3 |
+| LM saja | 2.204 | 16.663 | 10,4 |
+| full | 15.370 | 0 | 12,1 |
+| LongCodeZip 1.5B | 1.970 | 25.729 | 13,4 |
+
+Token penilai memakai tokenizer model penilai (dicatat terpisah). HLCS dan LM saja sama mahal (seluruh
+fungsi dinilai LM); keduanya ±2x lebih lambat dari BM25+, tetapi lebih cepat dari full dan LongCodeZip.
+
+### 9.6 Lampiran: split test (540 tugas)
+
+| Metode | 1024 | 2048 | 4096 |
+|---|---|---|---|
+| HLCS | 85,7 | 88,0 | 86,3 |
+| LM saja | 88,7 | 88,5 | 86,5 |
+| BM25+ | 77,0 | 83,1 | 86,3 |
+| full | 84,6 | 84,6 | 84,6 |
+| LongCodeZip 1.5B | 64,4 | 81,1 | 84,3 |
+
+Kesimpulan sama dengan 600 tugas: HLCS signifikan di atas BM25+ dan LongCodeZip di 1024/2048
+(2048: −4,8, p = 0,001 dan −6,9, p = 0,0009), setara dengan full, setara dengan LM saja di 2048/4096,
+dan kalah dari LM saja di 1024 (+3,0, p = 0,03).
+
+### 9.7 Catatan jujur
+
+- **LM saja sama kuat dengan HLCS**, dan lebih baik di 1024. Deskripsi RepoQA dibuat oleh LLM dari
+  fungsi needle, sehingga penilai LM (yang mengukur seberapa mudah deskripsi ditebak dari fungsi)
+  diuntungkan oleh cara benchmark dibuat. Di dataset dengan kueri buatan manusia keunggulan ini
+  belum tentu ada; itu diuji di tahap multi-dataset.
+- **Penilai LM sama dengan LongCodeZip** (rumus dan model resmi), tetapi hasilnya jauh berbeda
+  (1024: 88,5 vs 64,8). Pembedanya ada di unit (AST, fungsi utuh) dan cara mengisi anggaran.
+- Penilai (Qwen2.5-Coder-1.5B) satu keluarga dengan model penjawab (Qwen2.5-Coder-7B); kemungkinan
+  keuntungan keluarga yang sama belum diuji.
+- **Kaskade** (BM25 menyaring, LM menilai sisanya) tidak dilanjutkan: penghematan kecil dan needle
+  hilang di kueri sulit ([../2026-12-10_cascade_recall.md](../2026-12-10_cascade_recall.md)).
+- Split dev (60 tugas) dipakai selama pengembangan untuk cek retensi dan keputusan lanjut; tidak ada
+  hyperparameter HLCS yang disetel. Lampiran split test memberi kesimpulan yang sama.
+- Penyimpangan teknis LongCodeZip (penanda yang dipadatkan untuk satu tugas di 1024, pelepasan model
+  Ollama sebelum kompresi): `docs/DECISIONS.md` L1–L4.
